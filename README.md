@@ -1,6 +1,6 @@
-# KIYèKOU — plateforme de gestion de marché (lots 1 et 2)
+# KIYèKOU — plateforme de gestion de marché (lots 1, 2 et 3)
 
-Application Laravel 13 (PHP 8.3 ou plus) prévue pour Laragon et MySQL. Elle présente le marché et ce qu'on y vend, recense les revendeuses et revendeurs par catégorie, secteur et type, gère les commandes avec QR code jusqu'au retrait, et compose des paniers avec le budget du client.
+Application Laravel 13 (PHP 8.3 ou plus) prévue pour Laragon et MySQL. Elle présente le marché et ce qu'on y vend, recense les revendeuses et revendeurs par catégorie, secteur et type, gère les commandes avec QR code jusqu'au retrait, compose des paniers avec le budget du client, encaisse par Mixx by Yas et Flooz, livre à domicile et parle les langues du marché.
 
 ## Ce que contient le lot 1
 
@@ -73,6 +73,37 @@ Application Laravel 13 (PHP 8.3 ou plus) prévue pour Laragon et MySQL. Elle pr�
 - Par défaut, les SMS sont seulement préparés et rangés dans le journal (Direction › SMS), sans aucun coût. Le branchement d'un fournisseur se fait dans `.env` (voir plus bas).
 - Les textes sont convertis dans l'alphabet des SMS pour tenir en 160 caractères ; les codes secrets partent dans le SMS mais sont masqués dans le journal.
 
+## Ce qu'apporte le lot 3
+
+**Paiement Mixx by Yas et Flooz**
+- Sur le ticket d'une commande ou d'un panier, le client paie avec son téléphone : il choisit le réseau, donne le numéro qui paie, puis valide sur son téléphone. Le ticket affiche « Payée en ligne » ; il n'a plus rien à payer au retrait.
+- L'argent arrive sur le compte du marché. À la remise, la vente est inscrite au compte du marchand, moins les frais fixés par la direction (2 % dans la démonstration). Le marchand suit ce qu'on lui doit dans Plus › Mon argent et y indique son numéro de réception.
+- La direction reverse l'argent aux marchands (Reversements) et rend l'argent aux clients quand une commande payée n'est pas remise : annulation, expiration, article indisponible (Remboursements). Le client est prévenu par SMS.
+- **Mode simulation** : tant que l'agrégateur n'est pas choisi, aucun argent ne circule. Un écran d'essai remplace la validation sur le téléphone (« Simuler la validation » ou « Simuler un refus »). Ce mode est refusé sur un serveur en production.
+
+**Livraison à domicile**
+- La direction ouvre la livraison dans Paramètres du marché, liste les quartiers desservis avec leurs frais (Listes de classement › Quartiers de livraison) et crée les comptes livreurs (Comptes et équipes, profil « Livreur »).
+- À la commande ou au panier, le client choisit « Me faire livrer », son quartier et l'adresse. Les livreurs sont prévenus ; le premier qui prend la livraison passe chez chaque marchand, qui scanne son QR code et lui remet la commande. Ce qui n'est pas payé en ligne, le livreur le paie au marchand.
+- Quand tout est récupéré, le client reçoit un SMS avec un code de remise à 4 chiffres. Il le donne au livreur à la réception : la livraison est faite. Les frais de livraison se paient au livreur, en espèces.
+- La direction suit les livraisons, en confie une à un livreur ou l'annule (les commandes redeviennent à retirer au marché).
+
+**Exigences du lot 3 du cahier des charges**
+- Prix au kilo ou au litre (REC-09) : le marchand indique le poids d'un bol ou d'un sachet ; la recherche compare les prix au kilo (« ≈ 533 F le kilo »).
+- Nombre de personnes dans l'assistant budget (BUD-08) : les quantités suivent le nombre de personnes, à partir de celui de la fiche plat.
+- Suivi des prix de première nécessité (DIR-12) : chaque jour à 18 h, KIYèKOU relève les prix des produits suivis ; la direction voit la moyenne, le minimum et le maximum par semaine sur 12 semaines, et les exporte.
+- Annonces aux marchands (DIR-13) : fermeture, réunion, information, pour tous les marchands ou une zone, en tête de leur espace, avec SMS facultatif ; une fermeture peut aussi s'afficher sur l'accueil public.
+
+**Consultation hors connexion**
+- Les dernières pages publiques vues et les tickets restent consultables sans réseau, avec un bandeau qui le signale. Sur une connexion lente, la copie s'affiche après 3 secondes d'attente.
+- Sans réseau, une page jamais vue affiche la liste des pages et tickets gardés. Les espaces marchand, direction, agent et livreur, le compte et le panier ne sont jamais gardés ; la déconnexion efface les pages gardées.
+- Fonctionne en **https** (ou sur `localhost`), comme le scanner et le GPS.
+
+**Langues locales**
+- Le site public, le compte client et les espaces marchand et livreur s'affichent dans la langue choisie, en haut de chaque page. Le choix est gardé sur le téléphone et dans le compte.
+- La direction ajoute une langue (Administration › Langues), puis fait traduire les 1 012 textes : saisie page par page, ou fichier CSV pour les traducteurs à remplir puis importer. « Voir le site dans cette langue » permet de relire avant d'activer. Un texte pas encore traduit s'affiche en français.
+- Les espaces direction et agent, les SMS et les fichiers d'export restent en français.
+- La démonstration contient le tem, le kabiyè et l'éwé, ajoutés mais pas encore activés ni traduits : les traductions viennent de la direction.
+
 ## Installer sous Laragon
 
 Prérequis : Laragon avec PHP 8.3 ou plus (extensions `pdo_mysql`, `mbstring`, `gd`, `fileinfo` activées) et MySQL ou MariaDB.
@@ -82,7 +113,7 @@ Prérequis : Laragon avec PHP 8.3 ou plus (extensions `pdo_mysql`, `mbstring`, `
    ```
    composer install
    ```
-   Sans connexion internet, copiez le dossier `vendor` de votre projet `kiyekou-deps` dans `C:\laragon\www\kiyekou`, puis lancez `composer dump-autoload`. Le lot 2 n'ajoute aucune dépendance : le même dossier `vendor` convient.
+   Sans connexion internet, copiez le dossier `vendor` de votre projet `kiyekou-deps` dans `C:\laragon\www\kiyekou`, puis lancez `composer dump-autoload`. Les lots 2 et 3 n'ajoutent aucune dépendance : le même dossier `vendor` convient.
 3. Créez le fichier de configuration et sa clé :
    ```
    copy .env.example .env
@@ -125,9 +156,36 @@ Si la page d'accueil de Laravel s'affiche à la place de KIYèKOU, Laragon sert 
      php artisan db:seed --class=SynonymeSeeder
      ```
 
+## Passer du lot 2 au lot 3
+
+1. Copiez le contenu du dossier `kiyekou` de l'archive par-dessus `C:\laragon\www\kiyekou`, en gardant votre `vendor` et votre `.env`.
+2. Ajoutez à votre `.env` les lignes `PAIEMENT_` de `.env.example` (sans elles, le paiement reste en simulation).
+3. Dans le terminal de Laragon :
+   ```
+   composer dump-autoload
+   php artisan optimize:clear
+   ```
+4. Mettez la base à jour :
+   - avec seulement la démonstration, recréez tout (les données sont effacées) :
+     ```
+     php artisan migrate:fresh --seed
+     ```
+   - avec de vraies données, ajoutez les nouvelles tables et les produits suivis de départ :
+     ```
+     php artisan migrate
+     php artisan db:seed --class=ProduitSuiviSeeder
+     ```
+     Puis, dans Paramètres du marché, activez le paiement en ligne et la livraison quand vous êtes prêts.
+
 ## Tâches planifiées
 
-Deux tâches tournent toutes les 10 minutes : l'alerte avant l'expiration d'une commande (notification et SMS au marchand et au client) et le passage à « Expirée » des commandes non retirées dans le délai. Pendant les essais, laissez tourner dans un terminal :
+Cinq tâches tournent seules :
+- toutes les 10 minutes, l'alerte avant l'expiration d'une commande (notification et SMS au marchand et au client) et le passage à « Expirée » des commandes non retirées dans le délai ;
+- toutes les 5 minutes, la vérification des paiements en attente auprès de l'agrégateur, et leur abandon après le délai ;
+- toutes les heures, l'envoi des annonces programmées le jour où elles commencent ;
+- chaque jour à 18 h, le relevé des prix des produits de première nécessité.
+
+Pendant les essais, laissez tourner dans un terminal :
 ```
 php artisan schedule:work
 ```
@@ -146,9 +204,37 @@ Selon la documentation du fournisseur, ajustez la forme de la requête (`SMS_HTT
 
 Après `php artisan config:clear`, envoyez un SMS d'essai depuis Direction › SMS : le journal indique « Envoyé » ou « Échec », avec la réponse du fournisseur en cas d'échec. Un SMS qui échoue n'empêche jamais l'action (la commande est passée, la fiche validée…) ; il apparaît « Échec » dans le journal. Dans Paramètres du marché, la direction choisit les événements qui envoient un SMS.
 
+## Brancher un agrégateur de paiement
+
+Le paiement passe par un agrégateur (PayGate Global, FedaPay, CinetPay…), qui reste à choisir avec la direction. Tant qu'il n'est pas choisi, `PAIEMENT_PILOTE=simulation`.
+
+Une fois le contrat signé, le branchement tient en une classe qui suit le contrat `app/Services/Paiement/Passerelle.php` :
+- `demarrer()` envoie la demande de paiement (message de validation sur le téléphone du client, ou page de paiement de l'agrégateur) ;
+- `verifier()` demande l'état d'un paiement ;
+- `notification()` lit et authentifie l'avis que l'agrégateur envoie à `https://votre-site/paiement/notification/<pilote>`.
+
+Enregistrez-la dans `app/Providers/AppServiceProvider.php` :
+```php
+$this->app->bind('paiement.passerelle.paygate', \App\Services\Paiement\PayGate::class);
+```
+puis mettez `PAIEMENT_PILOTE=paygate` dans `.env` et lancez `php artisan config:clear`. La confirmation d'un paiement, les reversements et les remboursements ne changent pas : ils sont communs à tous les agrégateurs. Donnez à l'agrégateur l'adresse de notification ci-dessus.
+
+## Langues : ajouter un texte ou une langue
+
+La direction gère les langues depuis son espace, sans toucher au code. Pour un développeur qui ajoute ou change un texte de l'interface :
+- écrivez-le en français dans `__('…')` (avec `:nom` pour une valeur : `__('Commande :code', ['code' => $commande->code])`) ;
+- dans une phrase qui contient du HTML, utilisez `traduire_html()` ; dans le JavaScript, `t('…')`, en ajoutant le texte à `resources/views/partials/textes-js.blade.php` ;
+- puis mettez à jour la liste des textes à traduire :
+  ```
+  php artisan kiyekou:textes
+  ```
+  Elle est rangée dans `lang/textes.json`, par écran. Un test vérifie qu'elle est à jour.
+
+Les traductions saisies par la direction sont dans la base (tables `langues` et `traductions`). Un fichier `lang/<code>.json` est aussi lu, si vous en déposez un ; la base l'emporte.
+
 ### Tester avec un téléphone
 
-Le scanner de QR code et le GPS du téléphone ne fonctionnent qu'en **https**. Pour essayer depuis un téléphone, utilisez le partage de Laragon (Menu › www › Share, via ngrok) qui donne une adresse en https, ou un hébergement de test avec certificat. En http, le marchand peut toujours saisir le code de la commande, et l'emplacement peut être placé à la main sur la carte.
+Le scanner de QR code, le GPS du téléphone et la consultation hors connexion ne fonctionnent qu'en **https**. Pour essayer depuis un téléphone, utilisez le partage de Laragon (Menu › www › Share, via ngrok) qui donne une adresse en https, ou un hébergement de test avec certificat. En http, le marchand peut toujours saisir le code de la commande, et l'emplacement peut être placé à la main sur la carte.
 
 Mettez dans `APP_URL` l'adresse par laquelle le site est ouvert : elle sert aussi dans les liens des SMS.
 
@@ -162,6 +248,7 @@ Code secret pour tous : **123456**. On se connecte avec le numéro de téléphon
 | Agent recenseur | 90 00 00 02 | Kodjo ABALO |
 | Client | 92 00 00 01 | Kossi AMEGAN |
 | Marchands | 91 00 00 01 à 91 00 00 14 | Étal Ama (01), Chez Fati (02), Boutique Abla (03), Poissonnerie Komlan (04)… |
+| Livreurs | 97 00 11 22 et 97 00 33 44 | Moussa ALI, Fousseni TCHAKOURA |
 
 Dans les marchands, Fruits Akossiwa (91 00 00 13) attend la validation de son inscription, et Ignames Adjo (91 00 00 14) celle de son nouvel emplacement.
 
@@ -174,6 +261,14 @@ Commandes prêtes à essayer :
 
 Autres situations du lot 2 : prix « à confirmer » chez Pagnes Essi (07), Kom Électronique (09) et Kodjo Couture (12) ; stock bas de lait en poudre chez Boutique Abla (03) ; un signalement à traiter sur le 93 33 44 55 ; le 96 00 11 22 bloqué ; quelques SMS dans le journal.
 
+Situations du lot 3 (paiement en simulation et livraison ouverts dans la démonstration) :
+- `KYK-PAY456` chez Ama : payée en ligne, prête ; `KYK-AMA567` : à payer depuis son ticket.
+- `KYK-KOM903` chez Komlan : payée, un article indisponible, remboursement de 500 F à faire par la direction.
+- `KYK-LIV777` : panier d'Essi DOGBE chez Ama et Abla, à livrer à Kpangalam, en attente d'un livreur.
+- `KYK-LIV888` chez Fati : payée, en route avec Moussa vers Kossi AMEGAN (client 92 00 00 01, qui voit le code de remise sur son ticket).
+- Boutique Abla (91 00 00 03) : 2 107 F à se faire reverser (Plus › Mon argent) ; Étal Ama : déjà reversé.
+- Deux annonces aux marchands, dont la fermeture du 25 décembre, visible aussi sur l'accueil ; 12 semaines de prix relevés.
+
 Un parcours complet du lot 1 :
 1. Sans compte, cherchez « riz », commandez chez Étal Ama en ajoutant « piment sec » dans la liste libre. Gardez la page du ticket ouverte.
 2. Connectez-vous avec le 91 00 00 01 (Ama) : acceptez la commande, fixez le prix du piment, marquez-la prête.
@@ -185,6 +280,12 @@ Le parcours de l'assistant (lot 2) :
 2. Retirez le poisson fumé (875 F, 3 marchands), puis « Commander ce panier ». Donnez un nom et un numéro : vous obtenez un seul ticket de panier.
 3. Connectez-vous avec le 91 00 00 03 (Abla) : la commande est arrivée ; scannez le QR code du panier (ou saisissez son code), KIYèKOU ouvre la commande d'Abla.
 4. Côté direction, ouvrez Fiches plats, Synonymes (essayez « cacahuète »), Signalements et SMS.
+
+Le parcours du lot 3 :
+1. Sans compte, ouvrez le ticket `KYK-AMA567` : « Payer maintenant », Mixx by Yas, un numéro, puis « Simuler la validation ». Le ticket affiche « Payée en ligne ».
+2. Connectez-vous avec le 97 00 11 22 (Moussa, livreur) : prenez la livraison de Kpangalam. Avec le 91 00 00 01 (Ama), scannez le QR code de la livraison et remettez la commande au livreur.
+3. Avec le 92 00 00 01 (Kossi), ouvrez `KYK-LIV888` : le code de remise s'affiche. Avec Moussa, ouvrez la livraison en route et saisissez ce code : la livraison est faite.
+4. Côté direction : Remboursements (rendez les 500 F de `KYK-KOM903`), Reversements (reversez les 2 107 F d'Abla), Livraisons, Prix de première nécessité, Annonces aux marchands, Langues (ajoutez des traductions, puis « Voir le site dans cette langue »).
 
 ## Mise en service réelle
 
@@ -208,7 +309,7 @@ php artisan view:cache
 ```
 php artisan test
 ```
-66 tests couvrent le parcours de commande jusqu'à la remise, le scan, les règles de commande, l'inscription et le recensement, la recherche, les droits de chaque profil, et pour le lot 2 : l'assistant budget (dont l'exemple des 1 000 F du cahier des charges), le panier chez plusieurs marchands et son QR code unique, les SMS et leur journal, les synonymes et suggestions, les prix à confirmer, les doublons, les signalements et numéros bloqués, et l'affichage de chaque écran. Ils utilisent SQLite en mémoire : activez l'extension `pdo_sqlite` de PHP si Laragon la signale manquante.
+87 tests couvrent le parcours de commande jusqu'à la remise, le scan, les règles de commande, l'inscription et le recensement, la recherche, les droits de chaque profil ; pour le lot 2 : l'assistant budget (dont l'exemple des 1 000 F du cahier des charges), le panier chez plusieurs marchands et son QR code unique, les SMS et leur journal, les synonymes et suggestions, les prix à confirmer, les doublons, les signalements et numéros bloqués ; pour le lot 3 : le paiement et sa confirmation unique, les remboursements et reversements, la livraison jusqu'au code de remise (que seul le client voit), le prix au kilo, le nombre de personnes, le suivi des prix, les annonces, les règles du hors connexion, les langues (choix, traductions, import, espaces restés en français, liste des textes à jour) ; et l'affichage de chaque écran. Ils utilisent SQLite en mémoire : activez l'extension `pdo_sqlite` de PHP si Laragon la signale manquante.
 
 ## Modifier le front
 
@@ -222,7 +323,7 @@ npm run build
 ## Où trouver quoi
 
 - `routes/web.php` : toutes les adresses, par profil. `routes/console.php` : les tâches planifiées.
-- `app/Models` : marché, marchands, marchandises, commandes, paniers, ventes, plats, synonymes, signalements, SMS, listes de classement.
+- `app/Models` : marché, marchands, marchandises, commandes, paniers, ventes, plats, synonymes, signalements, SMS, listes de classement ; lot 3 : paiements, remboursements, reversements, mouvements du compte marchand, livraisons, quartiers, produits suivis et relevés de prix, annonces, langues et traductions.
 - `app/Http/Controllers` : `Marchand`, `Agent`, `Direction`, et les pages publiques (`AssistantController`, `PanierController`…).
 - `app/Services` :
   - `AssistantBudget.php` : le calcul du panier selon le budget ;
@@ -230,9 +331,15 @@ npm run build
   - `PriseDeCommande.php` : les règles communes à la commande simple et au panier ;
   - `Sms.php` et `MessagesSms.php` : l'envoi et le texte des SMS ;
   - `Doublons.php` : les fiches qui se ressemblent ;
-  - `MarchandFormulaire.php` : la fiche marchand, commune à l'inscription, à l'agent et à la direction.
+  - `MarchandFormulaire.php` : la fiche marchand, commune à l'inscription, à l'agent et à la direction ;
+  - `Paiements.php` et `Paiement/` : le paiement, sa confirmation, les remboursements et le compte des marchands, avec le contrat des agrégateurs et la simulation ;
+  - `Livraisons.php` : la livraison, de la prise par un livreur au code de remise ;
+  - `SuiviPrix.php` : les relevés de prix de première nécessité ;
+  - `Traductions.php` : les traductions de la direction, le fichier CSV et son import.
 - `app/Support` : recherche sans accents, téléphones, codes de commande, QR code, panier en session, photos, exports, typographie.
 - `app/Http/Middleware/EspacesInsecables.php` : espaces insécables de la typographie française (avant « : », « ? »…) sur toutes les pages.
+- `app/Http/Middleware/ChoisirLangue.php` et `app/Translation/ChargeurTraductions.php` : la langue de chaque page et les traductions de la base.
+- `public/sw.js` : la consultation hors connexion (service worker). `lang/textes.json` : les textes à traduire.
 - `resources/views` : les écrans Blade.
 - `database/seeders` : listes de base, fiches plats, synonymes et données de démonstration.
 
@@ -251,4 +358,13 @@ Et pour le lot 2 :
 - Les SMS restent en mode journal tant que le fournisseur n'est pas choisi ; l'alerte avant expiration part 6 h avant la fin du délai.
 - « Présent aujourd'hui » se fonde sur les jours de présence de la fiche du marchand.
 
-Prochain lot prévu (lot 3) : le paiement par mobile money (Mixx by Yas, Flooz).
+Et pour le lot 3 :
+- L'argent des paiements arrive sur le compte du marché ; la direction le reverse aux marchands, moins les frais qu'elle fixe.
+- Une commande payée puis annulée ou expirée est remboursée en entier ; un article indisponible est remboursé pour sa part. La direction fait le remboursement et le marque fait.
+- La vente est créditée au marchand au moment de la remise, pas au paiement.
+- Les frais de livraison se paient au livreur, en espèces ; le livreur avance aux marchands ce qui n'est pas payé en ligne et l'encaisse chez le client.
+- Une livraison annulée redonne des commandes à retirer au marché.
+- Le code de remise ne s'affiche que sur le téléphone qui a commandé ou dans le compte du client, jamais sur le ticket ouvert par quelqu'un d'autre.
+- Les langues couvrent le site public, le compte client et les espaces marchand et livreur ; la direction, les agents, les SMS (un SMS en kabiyè ou en éwé coûte plus cher : les lettres ɛ, ɔ, ŋ le font passer à 70 caractères) et les exports restent en français.
+
+Restent à décider avec la direction : l'agrégateur de paiement (le branchement est prêt), et les traductions dans chaque langue.
