@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -23,7 +24,7 @@ class Courbe
     private const MARGE_BAS = 22;
 
     /**
-     * @param  Collection<int, array{debut: \Illuminate\Support\Carbon, moyenne: ?int, min: ?int, max: ?int, offres: int}>  $semaines
+     * @param  Collection<int, array{debut: Carbon, moyenne: ?int, min: ?int, max: ?int, offres: int}>  $semaines
      * @return array<string, mixed>|null
      */
     public static function semaines(Collection $semaines): ?array

@@ -38,6 +38,8 @@
         </article>
     </div>
 
+    @include('partials.paiement', ['code' => $panier->code])
+
     @if ($panier->origine === 'assistant' && $panier->plat)
         <p class="mt-4 flex items-start gap-2 text-cendre"><x-icone nom="budget" :taille="20" class="mt-0.5 flex-none" /><span>Composé avec l'assistant budget : {{ mb_strtolower($panier->plat->nom) }}@if ($panier->budget), budget {{ fcfa($panier->budget) }}@endif.</span></p>
     @endif

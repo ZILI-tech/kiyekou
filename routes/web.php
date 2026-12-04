@@ -14,6 +14,7 @@ use App\Http\Controllers\CompteClientController;
 use App\Http\Controllers\Direction;
 use App\Http\Controllers\Marchand;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PaiementController;
 use App\Http\Controllers\PanierController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\RechercheController;
@@ -52,6 +53,13 @@ Route::get('/c/{code}', [CommandeController::class, 'show'])->name('commande.sui
 Route::get('/c/{code}/qr.svg', [CommandeController::class, 'qr'])->name('commande.qr');
 Route::get('/c/{code}/statut', [CommandeController::class, 'statut'])->name('commande.statut');
 Route::post('/c/{code}/annuler', [CommandeController::class, 'annuler'])->middleware('throttle:10,1')->name('commande.annuler');
+
+// Paiement Mixx by Yas et Flooz d'une commande ou d'un panier (lot 3)
+Route::post('/c/{code}/payer', [PaiementController::class, 'payer'])->middleware('throttle:10,1')->name('commande.payer');
+Route::get('/paiement/{paiement}', [PaiementController::class, 'attente'])->name('paiement.attente');
+Route::get('/paiement/{paiement}/etat', [PaiementController::class, 'etat'])->middleware('throttle:60,1')->name('paiement.etat');
+Route::post('/paiement/{paiement}/simuler', [PaiementController::class, 'simuler'])->middleware('throttle:20,1')->name('paiement.simuler');
+Route::post('/paiement/notification/{pilote}', [PaiementController::class, 'notification'])->middleware('throttle:120,1')->name('paiement.notification');
 
 /*
 | Comptes
@@ -104,6 +112,9 @@ Route::middleware(['auth', 'role:marchand'])->prefix('marchand')->name('marchand
     Route::delete('/ventes/{vente}', [Marchand\VenteController::class, 'destroy'])->name('ventes.destroy');
 
     Route::get('/statistiques', [Marchand\StatistiqueController::class, 'index'])->name('statistiques');
+    Route::get('/argent', [Marchand\ArgentController::class, 'index'])->name('argent');
+    Route::put('/argent/numero', [Marchand\ArgentController::class, 'numero'])->name('argent.numero');
+
     Route::get('/annonces', [Marchand\AnnonceController::class, 'index'])->name('annonces');
     Route::post('/annonces/{annonce}/lue', [Marchand\AnnonceController::class, 'lue'])->name('annonces.lue');
 
@@ -207,4 +218,13 @@ Route::middleware(['auth', 'role:direction'])->prefix('direction')->name('direct
     Route::post('/prix', [Direction\PrixController::class, 'store'])->name('prix.store');
     Route::put('/prix/{produit}', [Direction\PrixController::class, 'update'])->name('prix.update');
     Route::post('/prix/{produit}/basculer', [Direction\PrixController::class, 'basculer'])->name('prix.basculer');
+
+    // Lot 3 : paiements Mixx by Yas et Flooz, reversements aux marchands, remboursements aux clients.
+    Route::get('/paiements', [Direction\PaiementController::class, 'index'])->name('paiements.index');
+    Route::get('/paiements/export', [Direction\PaiementController::class, 'export'])->name('paiements.export');
+    Route::get('/reversements', [Direction\ReversementController::class, 'index'])->name('reversements.index');
+    Route::get('/reversements/export', [Direction\ReversementController::class, 'export'])->name('reversements.export');
+    Route::post('/reversements', [Direction\ReversementController::class, 'store'])->name('reversements.store');
+    Route::get('/remboursements', [Direction\RemboursementController::class, 'index'])->name('remboursements.index');
+    Route::post('/remboursements/{remboursement}', [Direction\RemboursementController::class, 'effectuer'])->name('remboursements.effectuer');
 });

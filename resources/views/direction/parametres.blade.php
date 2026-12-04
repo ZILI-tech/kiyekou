@@ -54,6 +54,28 @@
                     aide="Un prix inchangé depuis ce délai s'affiche « à confirmer » et sort de l'assistant budget (14 proposé)." />
             </section>
 
+            <section id="paiement" class="surface grid gap-3 p-5" aria-labelledby="titre-paiement">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="titre-paiement" class="text-lg font-bold">Paiement Mixx by Yas et Flooz</h2>
+                    <a href="{{ route('direction.paiements.index') }}" class="lien text-sm">Paiements reçus</a>
+                </div>
+                <p class="text-sm {{ $pilotePaiement === 'simulation' ? 'rounded-xl bg-mais-pale p-3' : 'text-cendre' }}">
+                    @if ($simulationRefusee)
+                        Aucun agrégateur n'est branché sur ce serveur : le paiement en ligne reste fermé aux clients tant que ce n'est pas fait (voir le guide d'installation).
+                    @elseif ($pilotePaiement === 'simulation')
+                        Mode simulation : les clients peuvent essayer le parcours, aucun argent ne circule. L'agrégateur se branche une fois le contrat signé.
+                    @else
+                        Agrégateur branché : {{ $pilotePaiement }}. L'argent arrive sur le compte du marché ; vous le reversez aux marchands.
+                    @endif
+                </p>
+                <label class="case">
+                    <input type="checkbox" name="paiement_en_ligne" value="1" @checked(old('paiement_en_ligne', $marche->paiement_en_ligne))>
+                    <span>Proposer le paiement en ligne aux clients <span class="block text-sm text-cendre">Sur le ticket de la commande ou du panier. Le paiement au retrait reste possible.</span></span>
+                </label>
+                <x-champ nom="commission_paiement" libelle="Frais retenus sur les ventes payées en ligne, en %" type="number" :valeur="saisie($marche->commission_paiement)" requis min="0" max="20" step="0.1"
+                    aide="Pour couvrir les frais de l'agrégateur (souvent 2 à 3 %). 0 : le marché les prend à sa charge." />
+            </section>
+
             <section class="surface grid gap-3 p-5" aria-labelledby="titre-sms">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 id="titre-sms" class="text-lg font-bold">SMS</h2>

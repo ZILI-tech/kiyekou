@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Direction;
 use App\Http\Controllers\Controller;
 use App\Models\Journal;
 use App\Models\Marche;
+use App\Services\Paiements;
 use App\Services\Sms;
 use App\Support\Images;
 use App\Support\Telephone;
@@ -18,7 +19,13 @@ class ParametreController extends Controller
 {
     public function edit(): View
     {
-        return view('direction.parametres', ['marche' => Marche::courant(), 'evenements' => Sms::EVENEMENTS, 'pilote' => Sms::pilote()]);
+        return view('direction.parametres', [
+            'marche' => Marche::courant(),
+            'evenements' => Sms::EVENEMENTS,
+            'pilote' => Sms::pilote(),
+            'pilotePaiement' => Paiements::pilote(),
+            'simulationRefusee' => Paiements::simulation() && app()->isProduction(),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse
@@ -43,9 +50,12 @@ class ParametreController extends Controller
             'alerte_expiration_heures' => ['required', 'integer', 'between:0,72'],
             'sms_evenements' => ['nullable', 'array'],
             'sms_evenements.*' => ['string', Rule::in(array_keys(Sms::EVENEMENTS))],
+            'commission_paiement' => ['nullable', 'numeric', 'between:0,20'],
             'photo' => ['nullable', 'image', 'max:8192'],
         ]);
         unset($donnees['photo']);
+        $donnees['paiement_en_ligne'] = $request->boolean('paiement_en_ligne');
+        $donnees['commission_paiement'] = (float) ($donnees['commission_paiement'] ?? $marche->commission_paiement ?? 0);
         $donnees['sms_evenements'] = array_values($donnees['sms_evenements'] ?? []);
 
         if ($request->hasFile('photo')) {
@@ -53,7 +63,7 @@ class ParametreController extends Controller
             $donnees['photo'] = Images::stocker($request->file('photo'), 'marche', 1600);
         }
 
-        $suivis = ['nom', 'delai_expiration_heures', 'max_commandes_ouvertes', 'delai_prix_jours', 'alerte_expiration_heures', 'sms_evenements'];
+        $suivis = ['nom', 'delai_expiration_heures', 'max_commandes_ouvertes', 'delai_prix_jours', 'alerte_expiration_heures', 'sms_evenements', 'paiement_en_ligne', 'commission_paiement'];
         $avant = $marche->only($suivis);
         $marche->update($donnees);
         Journal::ecrire('parametres', $marche, 'Paramètres du marché mis à jour', $avant, $marche->only($suivis));

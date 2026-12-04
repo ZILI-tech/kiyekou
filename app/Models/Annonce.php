@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Notifications\AnnoncePubliee;
+use App\Services\MessagesSms;
+use App\Services\Sms;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Notification;
 
 /** Annonce de la direction aux marchands : fermeture, réunion, information (DIR-13). */
 class Annonce extends Model
@@ -95,9 +99,9 @@ class Annonce extends Model
             return 0;
         }
         $marchands = $this->marchandsVises()->with('user')->get();
-        \Illuminate\Support\Facades\Notification::send($marchands->pluck('user')->filter(), new \App\Notifications\AnnoncePubliee($this));
+        Notification::send($marchands->pluck('user')->filter(), new AnnoncePubliee($this));
         if ($this->par_sms) {
-            $marchands->each(fn (Marchand $m) => \App\Services\Sms::envoyer($m->user?->telephone, \App\Services\MessagesSms::annonce($this), 'annonce'));
+            $marchands->each(fn (Marchand $m) => Sms::envoyer($m->user?->telephone, MessagesSms::annonce($this), 'annonce'));
         }
         $this->forceFill(['diffusee_le' => now()])->save();
 

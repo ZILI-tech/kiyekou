@@ -7,6 +7,10 @@ use App\Models\Annonce;
 use App\Models\Commande;
 use App\Models\Marchand;
 use App\Models\Marche;
+use App\Models\Paiement;
+use App\Models\Remboursement;
+use App\Models\Reversement;
+use Illuminate\Support\Str;
 
 /** Textes des SMS, courts : un SMS compte 160 caractères. */
 class MessagesSms
@@ -69,9 +73,27 @@ class MessagesSms
         return "KIYèKOU : bienvenue ! Votre vitrine {$m->nom_commercial} est en ligne. Connexion avec le ".tel($m->user->telephone).', code secret '.$code.' : '.route('connexion');
     }
 
+    public static function paiementRecu(Paiement $p): string
+    {
+        return 'KIYèKOU : paiement de '.fcfa($p->montant).' reçu par '.$p->libelleReseau().' pour '.$p->codeObjet()
+            .'. Rien à payer au retrait. Ticket : '.route('commande.suivi', $p->codeObjet());
+    }
+
+    public static function remboursement(Remboursement $r): string
+    {
+        return 'KIYèKOU : la direction du marché vous a remboursé '.fcfa($r->montant).' sur votre numéro '.$r->paiement->libelleReseau()
+            .' (commande '.$r->commande?->code.').';
+    }
+
+    public static function reversement(Reversement $r): string
+    {
+        return 'KIYèKOU : la direction du marché vous a reversé '.fcfa($r->montant).' ('.$r->libelleMoyen().') pour vos ventes payées en ligne.'
+            .' Détail dans votre espace, « Mon argent ».';
+    }
+
     public static function annonce(Annonce $a): string
     {
-        return "KIYèKOU, direction du marché : {$a->titre}. ".\Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', $a->texte), 110);
+        return "KIYèKOU, direction du marché : {$a->titre}. ".Str::limit(preg_replace('/\s+/', ' ', $a->texte), 110);
     }
 
     public static function marchandSuspendu(Commande $c): string

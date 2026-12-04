@@ -6,7 +6,7 @@
     $aTraiter = \App\Models\Commande::where('marchand_id', $marchand->id)
         ->whereIn('statut', ['nouvelle', 'en_preparation'])->count();
     $annoncesNonLues = \App\Models\Annonce::pour($marchand)->enCours()->nonLuesPar($user)->count();
-    $dansPlus = ['ventes', 'statistiques', 'fiche', 'annonces', 'solde'];
+    $dansPlus = ['ventes', 'statistiques', 'fiche', 'annonces', 'argent'];
     $onglets = [
         ['tableau', route('marchand.tableau'), 'Accueil', 'accueil'],
         ['commandes', route('marchand.commandes.index'), 'Commandes', 'commandes'],
@@ -117,6 +117,7 @@
                 <div class="mx-auto mb-3 h-1.5 w-12 rounded-full bg-trait"></div>
                 <ul class="grid gap-1">
                     <li><a href="{{ route('marchand.ventes.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium hover:bg-voile"><x-icone nom="ventes" /> Mes ventes</a></li>
+                    <li><a href="{{ route('marchand.argent') }}" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium hover:bg-voile"><x-icone nom="solde" /> {{ __('Mon argent : paiements en ligne') }}</a></li>
                     <li><a href="{{ route('marchand.statistiques') }}" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium hover:bg-voile"><x-icone nom="statistiques" /> Statistiques</a></li>
                     <li>
                         <a href="{{ route('marchand.annonces') }}" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium hover:bg-voile"><x-icone nom="annonce" />

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\StatutCommande;
 use App\Notifications\CommandeExpiree;
+use App\Services\Paiements;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,7 @@ class Commande extends Model
         'client_quartier', 'heure_passage', 'note', 'statut', 'total_estime', 'total_final',
         'limite_retrait', 'acceptee_le', 'prete_le', 'livree_le', 'annulee_le', 'expiree_le',
         'annulee_par', 'motif_annulation', 'panier_id', 'alerte_expiration_le',
+        'paiement_id', 'montant_paye', 'payee_le',
     ];
 
     protected function casts(): array
@@ -32,6 +34,8 @@ class Commande extends Model
             'annulee_le' => 'datetime',
             'expiree_le' => 'datetime',
             'alerte_expiration_le' => 'datetime',
+            'montant_paye' => 'integer',
+            'payee_le' => 'datetime',
         ];
     }
 
@@ -63,6 +67,22 @@ class Commande extends Model
     public function vente(): HasOne
     {
         return $this->hasOne(Vente::class);
+    }
+
+    public function paiement(): BelongsTo
+    {
+        return $this->belongsTo(Paiement::class);
+    }
+
+    public function remboursements(): HasMany
+    {
+        return $this->hasMany(Remboursement::class);
+    }
+
+    /** Payée en ligne (Mixx by Yas ou Flooz) : rien à encaisser au retrait. */
+    public function estPayee(): bool
+    {
+        return $this->payee_le !== null;
     }
 
     public function scopeOuvertes(Builder $query): Builder
@@ -115,6 +135,8 @@ class Commande extends Model
         if ($this->estOuverte() && $this->limite_retrait && $this->limite_retrait->isPast()) {
             $this->update(['statut' => StatutCommande::Expiree, 'expiree_le' => now()]);
             $this->marchand?->user?->notify(new CommandeExpiree($this));
+            // Payée en ligne puis jamais retirée : le client est remboursé.
+            Paiements::ajuster($this);
         }
     }
 

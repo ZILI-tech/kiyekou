@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Vente;
 use App\Notifications\SignalementRecu;
 use App\Services\MessagesSms;
+use App\Services\Paiements;
 use App\Services\Sms;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,7 +52,7 @@ class CommandeController extends Controller
     {
         $this->autoriser($request, $commande);
         $commande->expirerSiDepassee();
-        $commande->load(['lignes.marchandise.unite', 'panier']);
+        $commande->load(['lignes.marchandise.unite', 'panier', 'paiement', 'remboursements']);
 
         return view('marchand.commandes.show', [
             'commande' => $commande,
@@ -152,10 +153,16 @@ class CommandeController extends Controller
                 ]);
                 $ligne->marchandise?->retirerDuStock($ligne->quantite);
             }
+
+            // Payée en ligne : la vente s'inscrit au compte du marchand, que la direction lui reverse.
+            Paiements::ajuster($commande);
+            Paiements::crediter($commande);
         });
 
         return redirect()->route('marchand.commandes.show', $commande->code)
-            ->with('succes', 'Commande remise. La vente est ajoutée à vos chiffres du jour.');
+            ->with('succes', $commande->estPayee()
+                ? 'Commande remise. Payée en ligne : la direction vous reversera '.fcfa(Paiements::netPaye($commande)).'.'
+                : 'Commande remise. La vente est ajoutée à vos chiffres du jour.');
     }
 
     public function annuler(Request $request, Commande $commande): RedirectResponse
@@ -174,6 +181,7 @@ class CommandeController extends Controller
             'annulee_par' => 'marchand',
             'motif_annulation' => $donnees['motif'],
         ]);
+        Paiements::ajuster($commande);
         Sms::envoyer($commande->client_telephone, MessagesSms::annuleeParMarchand($commande->load('marchand')), 'commande_annulee');
 
         return redirect()->route('marchand.commandes.show', $commande->code)->with('succes', 'Commande annulée.');
@@ -226,7 +234,8 @@ class CommandeController extends Controller
         foreach ($commande->lignes as $ligne) {
             $entree = $donnees['lignes'][$ligne->id] ?? [];
             $ligne->indisponible = (bool) ($entree['indisponible'] ?? false);
-            if ($ligne->estLibre() && array_key_exists('prix_unitaire', $entree)) {
+            // Commande payée en ligne : les prix sont bloqués ; un article indisponible est remboursé au client.
+            if ($ligne->estLibre() && array_key_exists('prix_unitaire', $entree) && ! $commande->estPayee()) {
                 $ligne->prix_unitaire = $entree['prix_unitaire'] === null ? null : (int) $entree['prix_unitaire'];
             }
             $ligne->recalculer();
@@ -235,5 +244,6 @@ class CommandeController extends Controller
 
         $commande->load('lignes');
         $commande->update(['total_final' => $commande->aDesPrixManquants() ? null : $commande->totalCalcule()]);
+        Paiements::ajuster($commande);
     }
 }

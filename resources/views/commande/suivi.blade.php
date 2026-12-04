@@ -74,6 +74,8 @@
         @endif
     </div>
 
+    @include('partials.paiement', ['code' => $commande->code])
+
     <section class="surface mt-6 p-4" aria-labelledby="titre-retrait">
         <h2 id="titre-retrait" class="font-semibold">{{ $commande->estOuverte() ? 'Où retirer' : 'Le marchand' }}</h2>
         <p>{{ $marchand->nom_commercial }}, {{ $marchand->installation->libelle() }}</p>

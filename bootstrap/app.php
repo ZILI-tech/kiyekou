@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
         ]);
         $middleware->web(append: [EspacesInsecables::class]);
+        // L'agrégateur de paiement envoie ses avis sans jeton CSRF ; le pilote les authentifie.
+        $middleware->validateCsrfTokens(except: ['paiement/notification/*']);
         $middleware->redirectGuestsTo(fn () => route('connexion'));
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()->routeAccueil());
     })

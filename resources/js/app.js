@@ -506,6 +506,8 @@ document.addEventListener('click', async (evenement) => {
 /* Page de suivi : se recharge quand le marchand change l'état de la commande. */
 const suivi = document.querySelector('[data-suivi-statut]');
 if (suivi) {
+    // 30 secondes pour un ticket ; quelques secondes pour un paiement en attente de validation.
+    const intervalle = Number(suivi.dataset.intervalle || 30000);
     setInterval(async () => {
         try {
             const reponse = await fetch(suivi.dataset.suiviStatut, { headers: { Accept: 'application/json' } });
@@ -514,7 +516,7 @@ if (suivi) {
         } catch {
             // Connexion coupée : on réessaiera au prochain passage.
         }
-    }, 30000);
+    }, intervalle);
 }
 
 /*

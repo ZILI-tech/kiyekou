@@ -26,7 +26,10 @@
                                 <span class="block font-semibold">{{ $commande->client_nom }}</span>
                                 <span class="block text-sm text-cendre">{{ $commande->code }}, {{ $commande->created_at->diffForHumans() }}</span>
                             </span>
-                            <span class="badge {{ $commande->statut->ton() }}">{{ $commande->statut->libelle() }}</span>
+                            <span class="flex flex-wrap justify-end gap-1">
+                                @if ($commande->estPayee())<span class="badge badge-feuille">{{ __('Payée') }}</span>@endif
+                                <span class="badge {{ $commande->statut->ton() }}">{{ $commande->statut->libelle() }}</span>
+                            </span>
                         </span>
                         <span class="mt-2 flex items-center justify-between gap-3 text-sm">
                             <span class="text-cendre">{{ $commande->lignes_count }} article{{ $commande->lignes_count > 1 ? 's' : '' }}@if ($commande->heure_passage), {{ mb_strtolower($commande->heure_passage) }}@endif</span>

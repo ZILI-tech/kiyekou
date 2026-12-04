@@ -16,11 +16,18 @@ use App\Models\TypeCommerce;
 use App\Models\Unite;
 use App\Models\User;
 use App\Models\Zone;
+use App\Support\Typographie;
 use Database\Seeders\ReferentielSeeder;
 
 /** Données minimales pour les tests : listes de la direction, marchands, marchandises. */
 trait CreeDesDonnees
 {
+    /** Texte tel que l'affiche une page : espaces insécables de la typographie française. */
+    protected function fr(string $texte): string
+    {
+        return Typographie::texte($texte);
+    }
+
     protected function listes(): void
     {
         $this->seed(ReferentielSeeder::class);

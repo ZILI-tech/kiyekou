@@ -27,7 +27,7 @@ class Marchand extends Model
         'installation', 'allee', 'numero_emplacement', 'repere', 'latitude', 'longitude', 'precision_gps',
         'photo', 'photo_emplacement', 'whatsapp', 'telephone2', 'contact_public', 'jours_presence',
         'horaires', 'nif', 'numero_attribue', 'statut', 'motif_statut', 'emplacement_a_valider',
-        'inscrit_par', 'valide_par', 'valide_le',
+        'inscrit_par', 'valide_par', 'valide_le', 'reseau_paiement', 'numero_paiement',
     ];
 
     protected function casts(): array
@@ -128,6 +128,22 @@ class Marchand extends Model
     public function estPresentAujourdhui(): bool
     {
         return in_array(self::codeJour(), $this->jours_presence ?? [], true);
+    }
+
+    public function mouvements(): HasMany
+    {
+        return $this->hasMany(Mouvement::class);
+    }
+
+    public function reversements(): HasMany
+    {
+        return $this->hasMany(Reversement::class);
+    }
+
+    /** Ce que la direction doit au marchand : ventes payées en ligne et remises, moins les reversements. */
+    public function solde(): int
+    {
+        return (int) $this->mouvements()->sum('montant');
     }
 
     public function scopeActifs(Builder $query): Builder

@@ -5,24 +5,41 @@
         + \App\Models\Marchand::where('emplacement_a_valider', true)->where('statut', '!=', 'en_attente')->count();
     $nonLues = $user->unreadNotifications()->count();
     $signalements = \App\Models\Signalement::where('statut', 'ouvert')->count();
-    $badges = ['validations' => $aValider, 'signalements' => $signalements];
-    $menu = [
-        ['tableau', route('direction.tableau'), 'Tableau de bord', 'tableau'],
-        ['validations', route('direction.validations'), 'À valider', 'validations'],
-        ['marchands', route('direction.marchands.index'), 'Marchands', 'boutique'],
-        ['recensement', route('agent.marchands.create'), 'Inscrire un marchand', 'recensement'],
-        ['carte', route('direction.carte'), 'Carte', 'carte'],
-        ['signalements', route('direction.signalements.index'), 'Signalements', 'drapeau'],
-        ['annonces', route('direction.annonces.index'), 'Annonces aux marchands', 'annonce'],
-        ['prix', route('direction.prix.index'), 'Prix de première nécessité', 'prix'],
-        ['listes', route('direction.listes.index', 'categories'), 'Listes de classement', 'liste'],
-        ['plats', route('direction.plats.index'), 'Fiches plats', 'budget'],
-        ['synonymes', route('direction.synonymes.index'), 'Synonymes', 'chercher'],
-        ['comptes', route('direction.comptes.index'), 'Comptes et agents', 'comptes'],
-        ['parametres', route('direction.parametres'), 'Paramètres du marché', 'reglages'],
-        ['sms', route('direction.sms.index'), 'SMS', 'sms'],
-        ['exports', route('direction.exports'), 'Exports', 'export'],
-        ['journal', route('direction.journal'), 'Journal', 'journal'],
+    $remboursements = \App\Models\Remboursement::where('statut', 'a_faire')->count();
+    $badges = ['validations' => $aValider, 'signalements' => $signalements, 'remboursements' => $remboursements];
+    // Menu en groupes : marchands, argent et livraisons, prix, administration.
+    $groupes = [
+        null => [
+            ['tableau', route('direction.tableau'), 'Tableau de bord', 'tableau'],
+            ['validations', route('direction.validations'), 'À valider', 'validations'],
+        ],
+        'Marchands' => [
+            ['marchands', route('direction.marchands.index'), 'Marchands', 'boutique'],
+            ['recensement', route('agent.marchands.create'), 'Inscrire un marchand', 'recensement'],
+            ['carte', route('direction.carte'), 'Carte', 'carte'],
+            ['signalements', route('direction.signalements.index'), 'Signalements', 'drapeau'],
+            ['annonces', route('direction.annonces.index'), 'Annonces aux marchands', 'annonce'],
+        ],
+        'Argent et livraisons' => array_values(array_filter([
+            ['paiements', route('direction.paiements.index'), 'Paiements', 'paiement'],
+            ['reversements', route('direction.reversements.index'), 'Reversements', 'solde'],
+            ['remboursements', route('direction.remboursements.index'), 'Remboursements', 'ventes'],
+            \Illuminate\Support\Facades\Route::has('direction.livraisons.index') ? ['livraisons', route('direction.livraisons.index'), 'Livraisons', 'livraison'] : null,
+        ])),
+        'Prix et recherche' => [
+            ['prix', route('direction.prix.index'), 'Prix de première nécessité', 'prix'],
+            ['plats', route('direction.plats.index'), 'Fiches plats', 'budget'],
+            ['synonymes', route('direction.synonymes.index'), 'Synonymes', 'chercher'],
+            ['listes', route('direction.listes.index', 'categories'), 'Listes de classement', 'liste'],
+        ],
+        'Administration' => array_values(array_filter([
+            ['comptes', route('direction.comptes.index'), 'Comptes et équipes', 'comptes'],
+            ['parametres', route('direction.parametres'), 'Paramètres du marché', 'reglages'],
+            ['sms', route('direction.sms.index'), 'SMS', 'sms'],
+            \Illuminate\Support\Facades\Route::has('direction.langues.index') ? ['langues', route('direction.langues.index'), 'Langues', 'langue'] : null,
+            ['exports', route('direction.exports'), 'Exports', 'export'],
+            ['journal', route('direction.journal'), 'Journal', 'journal'],
+        ])),
     ];
 @endphp
 <!DOCTYPE html>
@@ -51,20 +68,25 @@
             <p class="mt-1 text-sm text-white/70">{{ \App\Models\Marche::courant()->nom }}</p>
         </div>
         <nav class="flex-1 px-3" aria-label="Espace direction">
-            <ul class="grid gap-px">
-                @foreach ($menu as [$cle, $url, $libelle, $icone])
-                    <li>
-                        <a href="{{ $url }}" @if ($actif === $cle) aria-current="page" @endif
-                            @class(['flex items-center gap-3 rounded-xl px-3 py-2 font-medium', 'bg-white text-teinture' => $actif === $cle, 'text-white/85 hover:bg-white/10' => $actif !== $cle])>
-                            <x-icone :nom="$icone" :taille="20" />
-                            <span class="flex-1">{{ $libelle }}</span>
-                            @if (($badges[$cle] ?? 0) > 0)
-                                <span class="rounded-full bg-mais px-2 text-sm font-bold text-encre">{{ $badges[$cle] }}</span>
-                            @endif
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
+            @foreach ($groupes as $groupe => $menu)
+                @if ($groupe)
+                    <p class="mb-1 mt-4 px-3 text-sm font-semibold text-white/55">{{ $groupe }}</p>
+                @endif
+                <ul class="grid gap-px">
+                    @foreach ($menu as [$cle, $url, $libelle, $icone])
+                        <li>
+                            <a href="{{ $url }}" @if ($actif === $cle) aria-current="page" @endif
+                                @class(['flex items-center gap-3 rounded-xl px-3 py-1.5 font-medium', 'bg-white text-teinture' => $actif === $cle, 'text-white/85 hover:bg-white/10' => $actif !== $cle])>
+                                <x-icone :nom="$icone" :taille="20" />
+                                <span class="flex-1">{{ $libelle }}</span>
+                                @if (($badges[$cle] ?? 0) > 0)
+                                    <span class="rounded-full bg-mais px-2 text-sm font-bold text-encre">{{ $badges[$cle] }}</span>
+                                @endif
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endforeach
         </nav>
         <div class="border-t border-white/15 px-3 py-3">
             <a href="{{ route('notifications') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-white/85 hover:bg-white/10">

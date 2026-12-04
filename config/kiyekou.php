@@ -32,4 +32,16 @@ return [
         ],
     ],
 
+    /*
+    | Paiement Mixx by Yas et Flooz (lot 3). L'argent arrive sur le compte du marché chez un agrégateur,
+    | puis la direction le reverse aux marchands. Le pilote « simulation » permet d'essayer tout le
+    | parcours sans argent réel ; il est refusé quand APP_ENV=production. Un autre pilote se branche
+    | en écrivant une classe qui suit App\Services\Paiement\Passerelle (voir le guide d'installation).
+    */
+    'paiement' => [
+        'pilote' => env('PAIEMENT_PILOTE', 'simulation'),
+        // Temps laissé au client pour valider le paiement sur son téléphone.
+        'delai_minutes' => (int) env('PAIEMENT_DELAI_MINUTES', 15),
+    ],
+
 ];

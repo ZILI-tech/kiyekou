@@ -113,6 +113,12 @@
                 <div><dt class="text-sm text-cendre">Ventes sur 30 jours</dt><dd class="prix text-xl">{{ fcfa($ventesMois) }}</dd></div>
                 <div><dt class="text-sm text-cendre">Vues de la vitrine, 30 jours</dt><dd class="font-titre text-2xl font-bold">{{ (int) $visibilite->vues }}</dd></div>
                 <div><dt class="text-sm text-cendre">Apparitions dans la recherche</dt><dd class="font-titre text-2xl font-bold">{{ (int) $visibilite->apparitions }}</dd></div>
+                <div class="col-span-2">
+                    <dt class="text-sm text-cendre">Ventes en ligne à lui reverser</dt>
+                    <dd class="flex flex-wrap items-baseline gap-x-3"><span class="prix text-xl">{{ fcfa(max(0, $marchand->solde())) }}</span>
+                        @if ($marchand->solde() > 0)<a href="{{ route('direction.reversements.index') }}" class="lien text-sm">Reverser</a>@endif
+                    </dd>
+                </div>
             </dl>
         </section>
     </div>

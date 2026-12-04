@@ -7,6 +7,7 @@
     $whatsapp = $commande->client_whatsapp ?: $commande->client_telephone;
     $messageClient = 'Bonjour '.$commande->client_nom.", c'est ".$marchand->nom_commercial.' au marché, pour votre commande '.$commande->code.'.';
     $modifiable = in_array($statut, [StatutCommande::Nouvelle, StatutCommande::EnPreparation], true);
+    $payee = $commande->estPayee();
 @endphp
 <x-layouts.marchand :titre="'Commande '.$commande->code" actif="commandes" :retour="route('marchand.commandes.index')">
 
@@ -17,7 +18,11 @@
                 <section class="mb-5 rounded-2xl bg-feuille p-5 text-white" aria-label="Retrait">
                     <p class="text-sm font-semibold text-white/80">QR code reconnu</p>
                     <p class="font-titre text-2xl font-bold">Commande prête : remettez-la au client</p>
-                    <p class="mt-1">{{ $commande->client_nom }}, {{ fcfa($commande->totalAffiche()) }} à encaisser.</p>
+                    @if ($payee)
+                        <p class="mt-1 text-lg font-semibold">{{ __(':client : déjà payée en ligne, ne demandez rien.', ['client' => $commande->client_nom]) }}</p>
+                    @else
+                        <p class="mt-1">{{ $commande->client_nom }}, {{ fcfa($commande->totalAffiche()) }} à encaisser.</p>
+                    @endif
                     <form method="post" action="{{ route('marchand.commandes.remettre', $commande->code) }}" class="mt-4">
                         @csrf
                         <button class="btn w-full bg-white text-lg text-feuille">Remettre au client</button>
@@ -64,6 +69,20 @@
         <span class="badge {{ $statut->ton() }} text-sm">{{ $statut->libelle() }}</span>
     </div>
 
+    {{-- Paiement en ligne (lot 3) : ce que le marchand encaisse, ou pas, au retrait. --}}
+    @if ($payee)
+        <section class="mt-3 rounded-2xl border-2 border-feuille/30 bg-feuille-pale p-4" aria-labelledby="titre-paiement">
+            <h2 id="titre-paiement" class="flex items-center gap-2 font-bold text-feuille"><x-icone nom="paiement" /> {{ __('Payée en ligne : :montant', ['montant' => fcfa($commande->montant_paye)]) }}</h2>
+            <p class="mt-1">{{ __('Par :reseau. Ne demandez rien au client : la direction du marché vous reverse la somme après la remise.', ['reseau' => $commande->paiement?->libelleReseau() ?? 'mobile money']) }}</p>
+            @if ($commande->paiement?->estSimule())
+                <p class="mt-1 text-sm font-semibold">{{ __('Paiement d\'essai : aucun argent n\'a circulé. Encaissez comme d\'habitude.') }}</p>
+            @endif
+            @foreach ($commande->remboursements as $remboursement)
+                <p class="mt-1 text-sm">{{ __('Le client sera remboursé de :montant (:motif).', ['montant' => fcfa($remboursement->montant), 'motif' => mb_strtolower($remboursement->libelleMotif())]) }}</p>
+            @endforeach
+        </section>
+    @endif
+
     @if ($commande->panier)
         <p class="mt-3 flex gap-2 rounded-xl bg-voile px-4 py-3 text-[0.95rem]">
             <x-icone nom="panier" :taille="20" class="mt-0.5" />
@@ -97,7 +116,9 @@
 
     <section class="mt-5" aria-labelledby="titre-articles">
         <h2 id="titre-articles" class="text-lg font-bold">Articles</h2>
-        @if ($modifiable)
+        @if ($modifiable && $payee)
+            <p class="text-sm text-cendre">{{ __('Les prix sont bloqués : la commande est payée. Si un article manque, cochez « Indisponible » : le client sera remboursé de sa part.') }}</p>
+        @elseif ($modifiable)
             <p class="text-sm text-cendre">Fixez le prix des articles de la liste libre. Cochez « Indisponible » pour ce que vous n'avez pas.</p>
         @endif
 
@@ -124,12 +145,14 @@
                         </div>
                         @if ($modifiable)
                             <div class="mt-2 flex flex-wrap items-end gap-3">
-                                @if ($ligne->estLibre())
+                                @if ($ligne->estLibre() && ! $payee)
                                     <div class="w-40">
                                         <label for="prix-{{ $ligne->id }}" class="etiquette text-sm">Prix unitaire (F)</label>
                                         <input id="prix-{{ $ligne->id }}" name="lignes[{{ $ligne->id }}][prix_unitaire]" type="number" min="0" step="1" inputmode="numeric"
                                             value="{{ old('lignes.'.$ligne->id.'.prix_unitaire', $ligne->prix_unitaire) }}" class="champ">
                                     </div>
+                                @elseif ($ligne->estLibre())
+                                    <p class="text-sm"><span class="prix">{{ fcfa($ligne->montant) }}</span> <span class="text-cendre">{{ __('prix bloqué : commande payée') }}</span></p>
                                 @endif
                                 <label class="case min-h-11 py-2 text-sm">
                                     <input type="checkbox" name="lignes[{{ $ligne->id }}][indisponible]" value="1" @checked($ligne->indisponible)>

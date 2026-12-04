@@ -8,6 +8,7 @@ use App\Models\Marchand;
 use App\Models\Panier;
 use App\Notifications\CommandeAnnuleeParClient;
 use App\Services\MessagesSms;
+use App\Services\Paiements;
 use App\Services\PriseDeCommande;
 use App\Services\Sms;
 use App\Support\CodeCommande;
@@ -93,6 +94,7 @@ class CommandeController extends Controller
             return view('commande.panier', [
                 'panier' => $panier,
                 'qr' => QrCode::svg(route('commande.suivi', $panier->code)),
+                'etatPaiement' => Paiements::etatPourTicket($panier),
             ]);
         }
 
@@ -103,11 +105,12 @@ class CommandeController extends Controller
             return redirect()->route('marchand.commandes.show', ['commande' => $commande->code, 'scan' => 1]);
         }
 
-        $commande->load(['lignes', 'marchand.zone', 'panier']);
+        $commande->load(['lignes', 'marchand.zone', 'panier', 'paiement']);
 
         return view('commande.suivi', [
             'commande' => $commande,
             'qr' => QrCode::svg(route('commande.suivi', $commande->code)),
+            'etatPaiement' => Paiements::etatPourTicket($commande),
         ]);
     }
 
@@ -155,6 +158,7 @@ class CommandeController extends Controller
             'annulee_le' => now(),
             'annulee_par' => 'client',
         ]);
+        Paiements::ajuster($commande);
         $commande->marchand->user->notify(new CommandeAnnuleeParClient($commande));
         Sms::envoyer($commande->marchand->user->telephone, MessagesSms::annuleeParClient($commande), 'commande_annulee');
 

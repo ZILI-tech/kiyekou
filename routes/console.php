@@ -13,3 +13,6 @@ Schedule::command('kiyekou:relever-prix')->dailyAt('18:00')->withoutOverlapping(
 
 // Annonces programmées : les marchands sont prévenus le jour où elles commencent (DIR-13, lot 3).
 Schedule::command('kiyekou:diffuser-annonces')->hourly()->withoutOverlapping();
+
+// Paiements en attente : état demandé à l'agrégateur, abandon après le délai (lot 3).
+Schedule::command('kiyekou:verifier-paiements')->everyFiveMinutes()->withoutOverlapping();
