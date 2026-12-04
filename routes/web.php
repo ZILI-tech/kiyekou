@@ -49,6 +49,8 @@ Route::post('/panier/commander', [PanierController::class, 'commander'])->middle
 Route::post('/marchands/{marchand}/panier', [PanierController::class, 'ajouter'])->name('panier.ajouter');
 
 Route::get('/suivi', [SuiviController::class, 'create'])->name('suivi');
+// Page affichée sans réseau par le service worker (public/sw.js), qui l'enregistre à l'installation.
+Route::view('/hors-connexion', 'hors-connexion')->name('hors-connexion');
 Route::post('/suivi', [SuiviController::class, 'store'])->name('suivi.chercher');
 Route::get('/c/{code}', [CommandeController::class, 'show'])->name('commande.suivi');
 Route::get('/c/{code}/qr.svg', [CommandeController::class, 'qr'])->name('commande.qr');

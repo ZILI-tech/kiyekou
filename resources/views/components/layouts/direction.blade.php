@@ -54,6 +54,7 @@
     {{ $tete ?? '' }}
 </head>
 <body class="min-h-dvh bg-fond" x-data="{ menu: false }">
+    <x-reseau />
     <header class="sticky top-0 z-30 flex items-center gap-2 bg-teinture px-4 py-3 text-white lg:hidden">
         <button type="button" @click="menu = true" class="-ml-2 grid h-11 w-11 place-items-center rounded-full hover:bg-white/10" aria-label="Ouvrir le menu">
             <x-icone nom="menu" />

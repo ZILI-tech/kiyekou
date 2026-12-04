@@ -12,6 +12,7 @@
     {{ $tete ?? '' }}
 </head>
 <body class="min-h-dvh bg-fond">
+    <x-reseau />
     <header class="bg-teinture text-white">
         <div class="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3">
             @if ($retour)

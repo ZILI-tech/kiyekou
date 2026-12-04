@@ -392,7 +392,112 @@ Alpine.data('etapes', (initiale = 1, total = 4) => ({
     },
 }));
 
+/*
+ * Hors connexion (lot 3). Le service worker public/sw.js garde les dernières pages publiques vues ;
+ * une page servie depuis cette copie porte data-copie (date d'enregistrement) sur <html>.
+ */
+const CACHE_PAGES = 'kiyekou-pages-v1'; // même nom que dans public/sw.js
+
+function dateLisible(iso) {
+    const date = iso ? new Date(iso) : null;
+    if (!date || Number.isNaN(date.getTime())) return '';
+    const langue = document.documentElement.lang || 'fr';
+    const locale = Intl.DateTimeFormat.supportedLocalesOf([langue]).length ? langue : 'fr';
+
+    return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lome' }).format(date);
+}
+
+/* Titre gardé par le service worker : « Commande KYK-AB12 – Marché… – KIYèKOU » devient « Commande KYK-AB12 ». */
+function titreLisible(code) {
+    if (!code) return '';
+    const texte = new DOMParser().parseFromString(decodeURIComponent(code), 'text/html').documentElement.textContent || '';
+
+    return texte.split(/\s–\s/)[0].trim();
+}
+
+Alpine.data('reseau', () => ({
+    horsLigne: !navigator.onLine,
+    copie: document.documentElement.hasAttribute('data-copie'),
+    refus: false,
+    quand: '',
+    get visible() {
+        return this.horsLigne || this.copie || this.refus;
+    },
+    init() {
+        this.quand = dateLisible(document.documentElement.dataset.copie);
+        window.addEventListener('online', () => {
+            this.horsLigne = false;
+            this.refus = false;
+        });
+        window.addEventListener('offline', () => (this.horsLigne = true));
+        window.addEventListener('envoi-impossible', () => {
+            this.horsLigne = true;
+            this.refus = true;
+        });
+    },
+}));
+
+Alpine.data('pagesEnregistrees', (libelleDate = 'Enregistrée le :date') => ({
+    disponible: 'caches' in window,
+    pret: false,
+    tickets: [],
+    pages: [],
+    async init() {
+        if (!this.disponible) return;
+        try {
+            const cache = await caches.open(CACHE_PAGES);
+            const entrees = await Promise.all(
+                (await cache.keys()).map(async (requete) => {
+                    const reponse = await cache.match(requete);
+                    const url = new URL(requete.url);
+                    const date = reponse?.headers.get('X-Enregistree-Le') || '';
+
+                    return {
+                        url: url.pathname + url.search,
+                        titre: titreLisible(reponse?.headers.get('X-Titre')) || url.pathname,
+                        date,
+                        quand: libelleDate.replace(':date', dateLisible(date)),
+                    };
+                }),
+            );
+            entrees.sort((a, b) => b.date.localeCompare(a.date));
+            this.tickets = entrees.filter((page) => page.url.startsWith('/c/'));
+            this.pages = entrees.filter((page) => !page.url.startsWith('/c/'));
+        } catch {
+            // Stockage refusé par le navigateur (navigation privée) : rien à montrer.
+        } finally {
+            this.pret = true;
+        }
+    },
+    async effacer() {
+        await caches.delete(CACHE_PAGES);
+        this.tickets = [];
+        this.pages = [];
+    },
+}));
+
 Alpine.start();
+
+if ('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {
+            // Sans service worker, le site marche normalement, sans copie hors connexion.
+        });
+    });
+}
+
+/* Sans réseau, un formulaire qui enregistre quelque chose n'est pas envoyé : le bandeau le dit. */
+document.addEventListener(
+    'submit',
+    (evenement) => {
+        const formulaire = evenement.target;
+        if (navigator.onLine || !(formulaire instanceof HTMLFormElement) || formulaire.method !== 'post') return;
+        evenement.preventDefault();
+        evenement.stopImmediatePropagation();
+        window.dispatchEvent(new CustomEvent('envoi-impossible'));
+    },
+    true,
+);
 
 /* Photos réduites dans le téléphone avant l'envoi (VIT-07) : moins de données à envoyer. */
 document.addEventListener('change', async (evenement) => {

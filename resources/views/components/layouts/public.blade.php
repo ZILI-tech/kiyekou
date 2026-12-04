@@ -33,6 +33,7 @@
     {{ $tete ?? '' }}
 </head>
 <body class="min-h-dvh bg-white pb-24 md:pb-0">
+    <x-reseau />
     <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">Aller au contenu</a>
 
     <header class="border-b border-trait bg-white">

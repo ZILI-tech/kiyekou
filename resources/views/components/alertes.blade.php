@@ -1,4 +1,6 @@
 @props(['sansResume' => false])
+{{-- Les marques « flash » permettent au service worker de retirer ces messages des copies hors connexion. --}}
+<!--flash-->
 @if (session('succes'))
     <div role="status" class="mb-4 flex items-start gap-2 rounded-xl border border-feuille/30 bg-feuille-pale px-4 py-3 text-feuille">
         <x-icone nom="valider" class="mt-0.5" />
@@ -23,3 +25,4 @@
         </ul>
     </div>
 @endif
+<!--/flash-->
