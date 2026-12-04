@@ -54,6 +54,44 @@ const qteUnite = (quantite, unite) => {
 };
 
 /*
+ * Courbe des prix de première nécessité (DIR-12) : un trait vertical suit le pointeur ou les flèches
+ * du clavier et s'accroche à la semaine la plus proche ; la bulle donne moyenne, minimum et maximum.
+ */
+Alpine.data('courbePrix', (points, largeur) => ({
+    points,
+    actif: null,
+    fcfa,
+    point() {
+        return this.actif === null ? null : this.points[this.actif];
+    },
+    dernier() {
+        for (let i = this.points.length - 1; i >= 0; i -= 1) {
+            if (this.points[i].moyenne !== null) return i;
+        }
+        return this.points.length - 1;
+    },
+    survoler(evenement) {
+        const cadre = evenement.currentTarget.getBoundingClientRect();
+        const x = ((evenement.clientX - cadre.left) / cadre.width) * largeur;
+        let proche = 0;
+        this.points.forEach((p, i) => {
+            if (Math.abs(p.x - x) < Math.abs(this.points[proche].x - x)) proche = i;
+        });
+        this.actif = proche;
+    },
+    deplacer(pas) {
+        const depart = this.actif ?? this.dernier();
+        this.actif = Math.min(this.points.length - 1, Math.max(0, depart + pas));
+    },
+    position() {
+        const p = this.point();
+        if (!p) return '';
+        const pourcent = (p.x / largeur) * 100;
+        return pourcent > 55 ? `right: ${(100 - pourcent + 2).toFixed(1)}%` : `left: ${(pourcent + 2).toFixed(1)}%`;
+    },
+}));
+
+/*
  * Assistant budget, formulaire : budget, plat ou produit, préférence de proximité.
  * Avec « les plus proches », la position du téléphone est demandée avant l'envoi.
  */
@@ -62,7 +100,19 @@ Alpine.data('formulaireBudget', (etat) => ({
     plat: etat.plat,
     q: etat.q,
     proche: etat.proche,
+    // Nombre de personnes (BUD-08) : celui de la fiche plat tant que le client ne l'a pas changé.
+    personnes: etat.personnes || etat.personnesParPlat[etat.plat] || 4,
+    personnesParPlat: etat.personnesParPlat,
+    personnesChoisies: Boolean(etat.personnes),
     message: '',
+    choisirPlat() {
+        this.q = '';
+        if (!this.personnesChoisies) this.personnes = this.personnesParPlat[this.plat] || 4;
+    },
+    changerPersonnes(pas) {
+        this.personnes = Math.min(50, Math.max(1, Number(this.personnes || 0) + pas));
+        this.personnesChoisies = true;
+    },
     envoyer(evenement) {
         const formulaire = evenement.target;
         if (!this.proche || this.$refs.lat.value || !navigator.geolocation || !window.isSecureContext) return;
@@ -400,7 +450,9 @@ document.addEventListener('click', (evenement) => {
         (position) => {
             formulaire.querySelector('[name=lat]').value = position.coords.latitude.toFixed(6);
             formulaire.querySelector('[name=lng]').value = position.coords.longitude.toFixed(6);
-            formulaire.querySelector('[name=tri]').value = 'proximite';
+            const tri = formulaire.querySelector('[data-tri-proximite]') ?? formulaire.querySelector('input[name=tri]');
+            tri.disabled = false;
+            tri.value = 'proximite';
             formulaire.submit();
         },
         () => {

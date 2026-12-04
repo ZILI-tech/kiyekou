@@ -37,7 +37,7 @@ class PlatController extends Controller
     public function create(): View
     {
         return view('direction.plats.form', [
-            'plat' => new Plat(['actif' => true, 'ordre' => 0]),
+            'plat' => new Plat(['actif' => true, 'ordre' => 0, 'personnes' => 4]),
             'lignes' => collect([['libelle' => '', 'mot_cle' => '', 'essentiel' => true, 'part' => 10, 'quantite_min' => 1]]),
             'offres' => [],
             'essai' => null,
@@ -106,6 +106,7 @@ class PlatController extends Controller
             'description' => ['nullable', 'string', 'max:200'],
             'mots_cles' => ['nullable', 'string', 'max:200'],
             'ordre' => ['nullable', 'integer', 'min:0', 'max:999'],
+            'personnes' => ['nullable', 'integer', 'min:1', 'max:50'],
             'ingredients' => ['required', 'array', 'min:1', 'max:20'],
             'ingredients.*.libelle' => ['required', 'string', 'max:60'],
             'ingredients.*.mot_cle' => ['required', 'string', 'max:60'],
@@ -126,6 +127,7 @@ class PlatController extends Controller
                 'description' => $donnees['description'] ?? null,
                 'mots_cles' => $donnees['mots_cles'] ?? null,
                 'ordre' => (int) ($donnees['ordre'] ?? 0),
+                'personnes' => (int) ($donnees['personnes'] ?? $plat->personnes ?? 4),
                 'actif' => $plat->exists ? $plat->actif : true,
             ])->save();
 

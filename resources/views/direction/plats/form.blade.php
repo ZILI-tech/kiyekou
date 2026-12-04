@@ -26,7 +26,11 @@
                 <x-champ nom="description" libelle="Description" :valeur="$plat->description" maxlength="200" />
                 <x-champ nom="mots_cles" libelle="Mots qui mènent à ce plat" :valeur="$plat->mots_cles" maxlength="200" placeholder="riz, riz sauce, riz tomate"
                     aide="Séparés par des virgules. Un client qui tape l'un de ces mots dans l'assistant arrive sur ce plat." />
-                <x-champ nom="ordre" libelle="Ordre d'affichage" type="number" :valeur="$plat->ordre" min="0" max="999" class="max-w-xs" />
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <x-champ nom="personnes" libelle="Nombre de personnes" type="number" :valeur="$plat->personnes ?? 4" requis min="1" max="50"
+                        aide="Les minimums des ingrédients valent pour ce nombre de personnes ; l'assistant les ajuste au nombre choisi par le client." />
+                    <x-champ nom="ordre" libelle="Ordre d'affichage" type="number" :valeur="$plat->ordre" min="0" max="999" />
+                </div>
             </section>
 
             <section class="surface p-5" aria-labelledby="titre-ingredients">

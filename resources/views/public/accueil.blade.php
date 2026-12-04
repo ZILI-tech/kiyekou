@@ -25,6 +25,17 @@
         </form>
     </section>
 
+    {{-- Annonce de la direction montrée aux clients : fermeture, changement d'horaires (DIR-13). --}}
+    @foreach ($annonces as $annonce)
+        <section class="mb-6 flex gap-3 rounded-2xl border-2 border-piment/40 bg-piment-pale p-4" aria-labelledby="annonce-publique-{{ $annonce->id }}">
+            <x-icone nom="annonce" class="mt-0.5 text-piment" />
+            <div>
+                <h2 id="annonce-publique-{{ $annonce->id }}" class="font-bold">{{ $annonce->titre }}</h2>
+                <p class="whitespace-pre-line">{{ $annonce->texte }}</p>
+            </div>
+        </section>
+    @endforeach
+
     {{-- Troisième porte de l'accueil : l'assistant budget (section 9 du cahier des charges). --}}
     @if ($plats->isNotEmpty())
         <section class="mb-8 rounded-2xl bg-mais-pale p-5" aria-labelledby="titre-budget">

@@ -94,8 +94,14 @@ class ReferentielSeeder extends Seeder
         ] as $i => [$nom, $abreviation]) {
             Unite::firstOrCreate(['nom' => $nom], ['abreviation' => $abreviation, 'ordre' => $i + 1]);
         }
+        // Prix comparables au kilo et au litre (REC-09).
+        Unite::where('nom', 'kilogramme')->whereNull('base')->update(['base' => 'kg', 'quantite_base' => 1]);
+        Unite::where('nom', 'litre')->whereNull('base')->update(['base' => 'l', 'quantite_base' => 1]);
 
         // Lot 2 : fiches plats de l'assistant budget et dictionnaire de synonymes.
         $this->call([PlatSeeder::class, SynonymeSeeder::class]);
+
+        // Lot 3 : produits de première nécessité dont la direction suit le prix.
+        $this->call(ProduitSuiviSeeder::class);
     }
 }

@@ -17,12 +17,13 @@ class Plat extends Model
 {
     use EstUnReferentiel;
 
-    protected $fillable = ['marche_id', 'nom', 'pictogramme', 'description', 'mots_cles', 'actif', 'ordre'];
+    protected $fillable = ['marche_id', 'nom', 'pictogramme', 'description', 'mots_cles', 'actif', 'ordre', 'personnes'];
 
     protected function casts(): array
     {
         return [
             'actif' => 'boolean',
+            'personnes' => 'integer',
             'ordre' => 'integer',
         ];
     }

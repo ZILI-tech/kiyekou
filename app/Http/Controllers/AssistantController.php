@@ -27,6 +27,7 @@ class AssistantController extends Controller
 
         $q = trim((string) $request->input('q', ''));
         $budget = null;
+        $personnes = null;
         $plat = null;
         $choix = collect();
         $proposition = null;
@@ -58,7 +59,8 @@ class AssistantController extends Controller
                 }
 
                 if ($plat) {
-                    $proposition = AssistantBudget::pourPlat($plat, $budget, $lat, $lng, $preference);
+                    $personnes = $request->filled('personnes') ? max(1, min(50, $request->integer('personnes'))) : $plat->personnes;
+                    $proposition = AssistantBudget::pourPlat($plat, $budget, $lat, $lng, $preference, $personnes);
                 } elseif ($choix->isEmpty()) {
                     $proposition = AssistantBudget::pourProduit($q, $budget, $lat, $lng, $preference);
                 }
@@ -70,6 +72,7 @@ class AssistantController extends Controller
             'budget' => $budget ?? ($request->filled('budget') ? $request->input('budget') : null),
             'q' => $plat ? '' : $q,
             'plat' => $plat,
+            'personnes' => $personnes ?? ($request->filled('personnes') ? max(1, min(50, $request->integer('personnes'))) : null),
             'choix' => $choix,
             'proposition' => $proposition,
             'erreurs' => $erreurs,

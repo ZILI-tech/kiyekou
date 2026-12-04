@@ -19,7 +19,7 @@
                 <tr>
                     <th scope="col">Nom</th>
                     @if ($liste === 'types')<th scope="col">Famille</th>@endif
-                    @if ($liste === 'unites')<th scope="col">Abréviation</th>@endif
+                    @if ($liste === 'unites')<th scope="col">Abréviation</th><th scope="col">Équivaut à</th>@endif
                     @if ($liste === 'categories')<th scope="col">Première nécessité</th>@endif
                     <th scope="col" class="text-right">Utilisée par</th>
                     <th scope="col">État</th>
@@ -38,7 +38,7 @@
                             @if ($element->description)<span class="block text-sm text-cendre @if ($liste === 'categories' && $element->parent_id) pl-6 @endif">{{ $element->description }}</span>@endif
                         </td>
                         @if ($liste === 'types')<td>{{ $element->famille->libelle() }}</td>@endif
-                        @if ($liste === 'unites')<td>{{ $element->abreviation }}</td>@endif
+                        @if ($liste === 'unites')<td>{{ $element->abreviation }}</td><td>{{ $element->equivalence() ?? '–' }}</td>@endif
                         @if ($liste === 'categories')<td>{{ $element->premiere_necessite ? 'Oui' : '' }}</td>@endif
                         <td class="text-right tabular-nums">
                             @php($n = $element->{$config['compte'].'_count'})

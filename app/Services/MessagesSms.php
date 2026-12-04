@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\StatutMarchand;
+use App\Models\Annonce;
 use App\Models\Commande;
 use App\Models\Marchand;
 use App\Models\Marche;
@@ -66,6 +67,11 @@ class MessagesSms
         }
 
         return "KIYèKOU : bienvenue ! Votre vitrine {$m->nom_commercial} est en ligne. Connexion avec le ".tel($m->user->telephone).', code secret '.$code.' : '.route('connexion');
+    }
+
+    public static function annonce(Annonce $a): string
+    {
+        return "KIYèKOU, direction du marché : {$a->titre}. ".\Illuminate\Support\Str::limit(preg_replace('/\s+/', ' ', $a->texte), 110);
     }
 
     public static function marchandSuspendu(Commande $c): string

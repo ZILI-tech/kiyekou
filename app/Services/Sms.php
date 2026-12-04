@@ -25,6 +25,11 @@ class Sms
         'inscription' => ['Décision sur une fiche marchand', 'validation, refus ou suspension, au marchand'],
         'identifiants' => ['Identifiants de connexion', 'au marchand inscrit par un agent, et après un nouveau code secret'],
         'marchand_suspendu' => ['Marchand suspendu', 'aux clients de ses commandes en cours'],
+        'annonce' => ['Annonce de la direction', 'aux marchands visés, quand la direction coche « Envoyer aussi par SMS »'],
+        'paiement' => ['Paiement reçu', 'au client, après un paiement Mixx by Yas ou Flooz'],
+        'remboursement' => ['Remboursement envoyé', 'au client'],
+        'reversement' => ['Reversement au marchand', 'au marchand, quand la direction lui reverse ses ventes payées en ligne'],
+        'livraison' => ['Livraison en route', 'au client, avec le nom du livreur et le code de remise'],
     ];
 
     /** Caractères de l'alphabet GSM : un SMS en GSM compte 160 caractères, sinon 70. */

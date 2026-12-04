@@ -64,6 +64,13 @@ class Journal extends Model
             'deblocage' => 'Déblocage',
             'signalement' => 'Signalement',
             'sms' => 'SMS',
+            'annonce' => 'Annonces',
+            'prix' => 'Suivi des prix',
+            'paiement' => 'Paiements',
+            'reversement' => 'Reversement',
+            'remboursement' => 'Remboursement',
+            'livraison' => 'Livraisons',
+            'langue' => 'Langues',
             default => ucfirst($this->action),
         };
     }

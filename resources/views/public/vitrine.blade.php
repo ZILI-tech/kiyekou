@@ -74,6 +74,9 @@
                         <p class="text-right">
                             <span class="prix block text-lg">{{ fcfa($article->prix) }}</span>
                             <span class="text-sm text-cendre">le {{ $article->unite->nom }}</span>
+                            @if ($reference = $article->prixReferenceTexte())
+                                <span class="block text-sm font-semibold text-encre">{{ $reference }}</span>
+                            @endif
                             @if ($article->disponible && $article->prixAConfirmer())
                                 <span class="badge badge-mais mt-1">Prix à confirmer</span>
                             @endif

@@ -1,6 +1,10 @@
 <x-layouts.marchand titre="Tableau de bord" actif="tableau">
     @php($ecart = $ventesJour - $memeJourSemainePassee)
 
+    @foreach ($annonces as $annonce)
+        <x-annonce :annonce="$annonce" class="mb-3" />
+    @endforeach
+
     <section class="grid grid-cols-3 gap-2" aria-label="Commandes à traiter">
         @foreach ([
             [$nouvelles > 1 ? 'Nouvelles' : 'Nouvelle', $nouvelles, 'a-traiter', $nouvelles > 0],

@@ -6,6 +6,8 @@
         'plat' => $plat?->slug ?? (string) request('plat', ''),
         'q' => $q,
         'proche' => request('preference') === 'proche',
+        'personnes' => $personnes ?? null,
+        'personnesParPlat' => $plats->pluck('personnes', 'slug'),
     ];
 @endphp
 <form method="get" action="{{ route('assistant') }}" class="grid gap-6" x-data="formulaireBudget(@js($etat))" @submit="envoyer($event)" novalidate>
@@ -34,7 +36,7 @@
             <div class="grid grid-cols-2 gap-2">
                 @foreach ($plats as $p)
                     <label class="case min-h-16 items-start py-3">
-                        <input type="radio" name="plat" value="{{ $p->slug }}" x-model="plat" @change="q = ''" class="mt-1">
+                        <input type="radio" name="plat" value="{{ $p->slug }}" x-model="plat" @change="choisirPlat()" class="mt-1">
                         <span class="min-w-0">
                             <span class="block text-2xl leading-none" aria-hidden="true">{{ $p->pictogramme }}</span>
                             <span class="mt-1 block font-semibold leading-snug">{{ $p->nom }}</span>
@@ -45,6 +47,17 @@
         @endif
         @isset($erreurs['plat'])<p class="erreur">{{ $erreurs['plat'] }}</p>@endisset
     </fieldset>
+
+    <div x-show="plat !== ''" x-cloak>
+        <label for="personnes" class="etiquette">Pour combien de personnes ?</label>
+        <div class="flex items-center gap-2">
+            <button type="button" class="btn btn-contour h-12 w-12 p-0 text-xl" @click="changerPersonnes(-1)" aria-label="Une personne de moins">−</button>
+            <input id="personnes" name="personnes" type="number" min="1" max="50" inputmode="numeric" class="champ h-12 w-20 text-center text-lg font-semibold"
+                x-model.number="personnes" @input="personnesChoisies = true" :disabled="plat === ''">
+            <button type="button" class="btn btn-contour h-12 w-12 p-0 text-xl" @click="changerPersonnes(1)" aria-label="Une personne de plus">+</button>
+        </div>
+        <p class="aide mt-1">Les quantités proposées suivent le nombre de personnes.</p>
+    </div>
 
     <div>
         <label for="assistant-q" class="etiquette">Ou ce que vous voulez acheter</label>

@@ -46,6 +46,14 @@
     @case('drapeau')<path d="M5 21V4"/><path d="M5 4.5h11l-2 4 2 4H5"/>@break
     @case('sms')<rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M8 20.5l3.5-4M8 9.5h8M8 12.5h5"/>@break
     @case('points')<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>@break
+    @case('annonce')<path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7"/><path d="M18.5 6a8 8 0 0 1 0 12"/>@break
+    @case('prix')<path d="M4 19.5h16"/><path d="m5 15 4.5-4.5 3.5 3 6-6.5"/><path d="M15 7h4v4"/>@break
+    @case('paiement')<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18.5h4"/><path d="M12 7.5v6M9.8 9.2c0-.8.9-1.4 2.2-1.4s2.2.6 2.2 1.4-1 1.2-2.2 1.4-2.2.7-2.2 1.5.9 1.4 2.2 1.4 2.2-.6 2.2-1.4"/>@break
+    @case('solde')<ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5 1 0 2-.1 2.8-.4"/><circle cx="17" cy="16.5" r="4"/><path d="M17 14.8v3.4"/>@break
+    @case('livraison')<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h7M13 17V7.5h3.5l3 4.5v5"/><path d="M2.5 13.5V8h8.5v5.5"/>@break
+    @case('langue')<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.5 2.3 3.6 5.2 3.6 8.5s-1.1 6.2-3.6 8.5c-2.5-2.3-3.6-5.2-3.6-8.5s1.1-6.2 3.6-8.5z"/>@break
+    @case('hors-ligne')<path d="M7 18.5h9.5a4 4 0 0 0 1-7.9 6 6 0 0 0-9.7-3.4"/><path d="M5.5 9.5A4.5 4.5 0 0 0 7 18.5"/><path d="m3.5 3.5 17 17"/>@break
+    @case('cadenas')<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>@break
     @default<circle cx="12" cy="12" r="8"/>
 @endswitch
 </svg>

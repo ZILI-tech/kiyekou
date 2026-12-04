@@ -73,21 +73,25 @@
                         Aucun marchand n'affiche ce produit avec un prix.
                     @else
                         {{ $marchandises->count() }} {{ $marchandises->count() > 1 ? 'offres trouvées' : 'offre trouvée' }}@if ($marchandises->count() > 1),
-                        {{ $tri === 'proximite' ? 'les plus proches d\'abord' : 'les moins chères d\'abord' }}@endif
+                        {{ match ($tri) { 'proximite' => 'les plus proches d\'abord', 'kilo' => 'les moins chères au kilo ou au litre d\'abord', default => 'les moins chères d\'abord' } }}@endif
                     @endif
                 </p>
             </div>
             @if ($marchandises->count() > 1)
-                <form method="get" action="{{ route('recherche') }}">
+                <form method="get" action="{{ route('recherche') }}" class="flex flex-wrap gap-2">
                     @foreach (request()->except(['lat', 'lng', 'tri']) as $nom => $valeur)
                         <input type="hidden" name="{{ $nom }}" value="{{ $valeur }}">
                     @endforeach
                     <input type="hidden" name="lat" value="">
                     <input type="hidden" name="lng" value="">
-                    <input type="hidden" name="tri" value="prix">
-                    @if ($tri === 'proximite')
-                        <button class="btn btn-contour btn-sm">Trier par prix</button>
-                    @else
+                    @if ($tri !== 'prix')
+                        <button class="btn btn-contour btn-sm" name="tri" value="prix">Moins chères</button>
+                    @endif
+                    @if ($tri !== 'kilo' && $comparables > 1)
+                        <button class="btn btn-contour btn-sm" name="tri" value="kilo">Prix au kilo</button>
+                    @endif
+                    @if ($tri !== 'proximite')
+                        <input type="hidden" name="tri" value="prix" disabled data-tri-proximite>
                         <button type="button" class="btn btn-contour btn-sm" data-proximite="#etat-position"><x-icone nom="position" :taille="18" /> Les plus proches</button>
                     @endif
                 </form>

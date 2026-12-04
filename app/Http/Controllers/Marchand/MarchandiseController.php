@@ -39,7 +39,7 @@ class MarchandiseController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $marchand = $request->user()->marchand;
-        $donnees = $request->validate(self::regles($marchand), self::messages());
+        $donnees = self::sansContenanceVide($request->validate(self::regles($marchand), self::messages()));
         unset($donnees['photo']);
 
         $marchandise = new Marchandise($donnees);
@@ -67,7 +67,7 @@ class MarchandiseController extends Controller
     public function update(Request $request, Marchandise $marchandise): RedirectResponse
     {
         $this->autoriser($request, $marchandise);
-        $donnees = $request->validate(self::regles($request->user()->marchand), self::messages());
+        $donnees = self::sansContenanceVide($request->validate(self::regles($request->user()->marchand), self::messages()));
         unset($donnees['photo']);
 
         $marchandise->fill($donnees);
@@ -151,8 +151,21 @@ class MarchandiseController extends Controller
             'prix' => ['required', 'integer', 'min:1', 'max:100000000'],
             'quantite' => [$marchand->installation->avecStock() ? 'required' : 'nullable', 'numeric', 'min:0', 'max:1000000'],
             'seuil_alerte' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'contenance' => ['nullable', 'numeric', 'min:0.001', 'max:100000'],
+            'contenance_unite' => ['nullable', 'required_with:contenance', Rule::in(array_keys(Marchandise::BASES))],
             'photo' => ['nullable', 'image', 'max:8192'],
         ];
+    }
+
+    /** Sans poids ni volume saisi, l'unité de contenance choisie par défaut ne sert à rien. */
+    public static function sansContenanceVide(array $donnees): array
+    {
+        if (blank($donnees['contenance'] ?? null)) {
+            $donnees['contenance'] = null;
+            $donnees['contenance_unite'] = null;
+        }
+
+        return $donnees;
     }
 
     public static function messages(): array
@@ -161,6 +174,8 @@ class MarchandiseController extends Controller
             'quantite.required' => 'Pour une boutique ou un magasin, indiquez la quantité en stock.',
             'prix.integer' => 'Saisissez le prix en francs, sans virgule.',
             'prix.min' => 'Le prix doit être supérieur à zéro.',
+            'contenance_unite.required_with' => 'Précisez si ce poids est en kilos ou ce volume en litres.',
+            'contenance.numeric' => 'Saisissez un nombre, par exemple 2,5.',
         ];
     }
 

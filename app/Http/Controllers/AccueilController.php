@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Sexe;
+use App\Models\Annonce;
 use App\Models\Marchand;
 use App\Models\Marchandise;
 use App\Models\Marche;
@@ -44,6 +45,7 @@ class AccueilController extends Controller
             'premieresNecessites' => $premieresNecessites,
             'categories' => CategorieController::avecComptes(),
             'plats' => Plat::where('marche_id', $marche->id)->where('actif', true)->orderBy('ordre')->orderBy('nom')->limit(6)->get(),
+            'annonces' => Annonce::where('marche_id', $marche->id)->where('publique', true)->enCours()->orderBy('debut_le')->get(),
         ]);
     }
 }

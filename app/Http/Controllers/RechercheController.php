@@ -31,7 +31,11 @@ class RechercheController extends Controller
         $lat = is_numeric($request->input('lat')) ? (float) $request->input('lat') : null;
         $lng = is_numeric($request->input('lng')) ? (float) $request->input('lng') : null;
         $avecPosition = $lat !== null && $lng !== null;
-        $tri = $request->input('tri') === 'proximite' && $avecPosition ? 'proximite' : 'prix';
+        $tri = match (true) {
+            $request->input('tri') === 'proximite' && $avecPosition => 'proximite',
+            $request->input('tri') === 'kilo' => 'kilo',
+            default => 'prix',
+        };
         $filtres = $request->only(['categorie', 'zone', 'installation', 'vente', 'ppn', 'present']);
         $actif = $mots !== [] || array_filter($filtres) !== [];
 
@@ -71,6 +75,14 @@ class RechercheController extends Controller
                 }
             }
 
+            // Prix ramenés au kilo ou au litre (REC-09) : les offres comparables d'abord, les autres ensuite.
+            $comparables = $marchandises->filter(fn (Marchandise $m) => $m->prixReference() !== null)->count();
+            if ($tri === 'kilo') {
+                $marchandises = $marchandises->sortBy(fn (Marchandise $m) => ($r = $m->prixReference())
+                    ? [0, $r['base'], $r['prix']]
+                    : [1, '', $m->prix])->values();
+            }
+
             // Marchands dont les catégories ou le texte « Je vends aussi » correspondent,
             // sans marchandise affichée pour cette recherche (REC-06).
             if ($mots !== []) {
@@ -93,6 +105,7 @@ class RechercheController extends Controller
             'q' => $q,
             'actif' => $actif,
             'tri' => $tri,
+            'comparables' => $comparables ?? 0,
             'avecPosition' => $avecPosition,
             'lat' => $lat,
             'lng' => $lng,

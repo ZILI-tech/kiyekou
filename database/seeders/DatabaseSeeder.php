@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             MarchandDemoSeeder::class,
             ActiviteDemoSeeder::class,
             Lot2DemoSeeder::class,
+            Lot3DemoSeeder::class,
         ]);
     }
 }

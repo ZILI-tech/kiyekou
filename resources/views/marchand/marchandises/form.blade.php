@@ -38,6 +38,23 @@
             </div>
         </div>
 
+        <fieldset>
+            <legend class="etiquette">Poids ou volume d'une unité <span class="font-normal text-cendre">(facultatif)</span></legend>
+            <div class="grid grid-cols-[1fr_8rem] gap-3">
+                <label for="contenance" class="sr-only">Poids ou volume</label>
+                <input id="contenance" name="contenance" type="number" min="0.001" step="any" inputmode="decimal" class="champ"
+                    value="{{ old('contenance', saisie($marchandise->contenance)) }}" placeholder="2,5">
+                <label for="contenance_unite" class="sr-only">Unité de mesure</label>
+                <select id="contenance_unite" name="contenance_unite" class="champ">
+                    <option value="kg" @selected(old('contenance_unite', $marchandise->contenance_unite ?? 'kg') === 'kg')>kilos</option>
+                    <option value="l" @selected(old('contenance_unite', $marchandise->contenance_unite) === 'l')>litres</option>
+                </select>
+            </div>
+            <p class="aide mt-1">Pour comparer les prix au kilo : un bol de riz pèse environ 2,5 kg. Inutile si vous vendez déjà au kilo ou au litre.</p>
+            @error('contenance')<p class="erreur">{{ $message }}</p>@enderror
+            @error('contenance_unite')<p class="erreur">{{ $message }}</p>@enderror
+        </fieldset>
+
         <div class="grid gap-4 sm:grid-cols-2">
             <x-champ nom="quantite" :libelle="$marchand->installation->avecStock() ? 'Quantité en stock' : 'Quantité en stock (facultatif pour un étal)'" type="number"
                 :valeur="saisie($marchandise->quantite)" :requis="$marchand->installation->avecStock()" min="0" step="any" inputmode="decimal"

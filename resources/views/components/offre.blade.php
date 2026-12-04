@@ -10,6 +10,9 @@
         <p class="text-right">
             <span class="prix block text-xl">{{ fcfa($marchandise->prix) }}</span>
             <span class="text-sm text-cendre">le {{ $marchandise->unite->nom }}</span>
+            @if ($reference = $marchandise->prixReferenceTexte())
+                <span class="block text-sm font-semibold text-encre">{{ $reference }}</span>
+            @endif
             @if ($marchandise->prixAConfirmer())
                 <span class="badge badge-mais mt-1">Prix à confirmer</span>
             @endif

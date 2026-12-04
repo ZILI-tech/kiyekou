@@ -23,7 +23,7 @@
         <ul class="mt-4 grid gap-2">
             @foreach ($choix as $p)
                 <li>
-                    <a href="{{ route('assistant', ['budget' => $budget, 'plat' => $p->slug] + request()->only(['preference', 'lat', 'lng'])) }}" class="surface flex items-center gap-3 p-4 hover:border-teinture">
+                    <a href="{{ route('assistant', ['budget' => $budget, 'plat' => $p->slug] + request()->only(['preference', 'lat', 'lng', 'personnes'])) }}" class="surface flex items-center gap-3 p-4 hover:border-teinture">
                         <span class="text-3xl" aria-hidden="true">{{ $p->pictogramme }}</span>
                         <span class="min-w-0 flex-1">
                             <span class="block font-semibold">{{ $p->nom }}</span>
@@ -41,12 +41,15 @@
         @php($p = $proposition)
         <p class="text-cendre">{{ $p->plat ? 'Pour préparer' : 'Pour acheter' }}</p>
         <h1 class="text-[1.9rem] font-bold">{{ $p->titre() }} avec {{ fcfa($p->budget) }}</h1>
+        @if ($p->plat && $p->personnes)
+            <p class="font-semibold">Pour {{ $p->personnes }} personne{{ $p->personnes > 1 ? 's' : '' }}</p>
+        @endif
 
         @if (! $p->suffisant)
             <div class="mt-4 rounded-2xl bg-piment-pale p-4" role="status">
                 <p class="flex items-center gap-2 font-semibold text-piment"><x-icone nom="alerte" :taille="20" /> {{ fcfa($p->budget) }} ne suffit pas pour l'essentiel.</p>
                 <p class="mt-1">Aux prix affichés aujourd'hui, il faut au moins <strong class="prix">{{ fcfa($p->budgetMinimum) }}</strong>{{ $p->plat ? ' pour '.mb_strtolower($p->plat->nom) : '' }}.</p>
-                <a href="{{ route('assistant', ['budget' => $p->budgetMinimum, 'plat' => $p->plat?->slug, 'q' => $p->plat ? null : $p->produit, 'produit' => $p->plat ? null : 1] + request()->only(['preference', 'lat', 'lng'])) }}"
+                <a href="{{ route('assistant', ['budget' => $p->budgetMinimum, 'plat' => $p->plat?->slug, 'q' => $p->plat ? null : $p->produit, 'produit' => $p->plat ? null : 1, 'personnes' => $p->plat ? $p->personnes : null] + request()->only(['preference', 'lat', 'lng'])) }}"
                     class="btn btn-primaire mt-3">Composer avec {{ fcfa($p->budgetMinimum) }}</a>
             </div>
             <h2 class="mt-6 text-lg font-bold">Le minimum à acheter</h2>

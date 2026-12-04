@@ -11,9 +11,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Marchandise extends Model
 {
+    /** Bases de comparaison des prix (REC-09). */
+    public const BASES = ['kg' => 'kilo', 'l' => 'litre'];
+
     protected $fillable = [
         'marchand_id', 'categorie_id', 'unite_id', 'designation', 'description', 'prix',
         'quantite', 'disponible', 'visible', 'premiere_necessite', 'photo', 'seuil_alerte',
+        'contenance', 'contenance_unite',
     ];
 
     protected function casts(): array
@@ -27,6 +31,7 @@ class Marchandise extends Model
             'prix_maj_le' => 'datetime',
             'seuil_alerte' => 'float',
             'alerte_stock_le' => 'datetime',
+            'contenance' => 'float',
         ];
     }
 
@@ -99,6 +104,73 @@ class Marchandise extends Model
     public function stockBas(): bool
     {
         return $this->quantite !== null && $this->seuil_alerte !== null && $this->quantite <= $this->seuil_alerte;
+    }
+
+    /**
+     * Ce que contient une unité, en kilos ou en litres (REC-09) : poids ou volume indiqué par le marchand,
+     * sinon celui de l'unité (kilogramme, sac de 50 kg), sinon celui écrit dans la désignation (« sac de 25 kg »).
+     *
+     * @return array{base: string, quantite: float}|null
+     */
+    public function quantiteReference(): ?array
+    {
+        if ($this->contenance > 0 && isset(self::BASES[$this->contenance_unite])) {
+            return ['base' => $this->contenance_unite, 'quantite' => (float) $this->contenance];
+        }
+        $unite = $this->unite;
+        if ($unite && $unite->quantite_base > 0 && isset(self::BASES[$unite->base])) {
+            return ['base' => $unite->base, 'quantite' => (float) $unite->quantite_base];
+        }
+
+        return self::quantiteDansTexte($this->designation);
+    }
+
+    /** Prix ramené au kilo ou au litre, quand ce que contient une unité est connu. */
+    public function prixReference(): ?array
+    {
+        $reference = $this->quantiteReference();
+        if ($reference === null || $this->prix === null) {
+            return null;
+        }
+
+        return ['base' => $reference['base'], 'prix' => (int) round($this->prix / $reference['quantite']), 'quantite' => $reference['quantite']];
+    }
+
+    /** « ≈ 480 F le kilo », seulement quand il apprend quelque chose de plus que le prix affiché. */
+    public function prixReferenceTexte(): ?string
+    {
+        $reference = $this->prixReference();
+        if ($reference === null || abs($reference['quantite'] - 1) < 0.0001) {
+            return null;
+        }
+
+        return __('≈ :prix le :base', ['prix' => fcfa($reference['prix']), 'base' => __(self::BASES[$reference['base']])]);
+    }
+
+    /** Quantité de kilos ou de litres écrite dans un texte : « sac de 25 kg », « bouteille 1,5 L », « 400 g ». */
+    public static function quantiteDansTexte(?string $texte): ?array
+    {
+        if ($texte === null || ! preg_match('/(\d+(?:[.,]\d+)?)\s*(kg|kilos?|grammes?|g|litres?|l|cl|ml)\b/iu', $texte, $m)) {
+            return null;
+        }
+        [$base, $facteur] = match (mb_strtolower($m[2])) {
+            'kg', 'kilo', 'kilos' => ['kg', 1],
+            'g', 'gramme', 'grammes' => ['kg', 0.001],
+            'cl' => ['l', 0.01],
+            'ml' => ['l', 0.001],
+            default => ['l', 1],
+        };
+        $quantite = (float) str_replace(',', '.', $m[1]) * $facteur;
+
+        return $quantite > 0 ? ['base' => $base, 'quantite' => $quantite] : null;
+    }
+
+    /** « 2,5 kg », « 1 litre » */
+    public static function quantiteLisible(float $quantite, string $base): string
+    {
+        $nombre = rtrim(rtrim(number_format($quantite, 3, ',', ' '), '0'), ',');
+
+        return $base === 'kg' ? $nombre.' kg' : $nombre.' '.($quantite > 1 ? 'litres' : 'litre');
     }
 
     public function estPremiereNecessite(): bool

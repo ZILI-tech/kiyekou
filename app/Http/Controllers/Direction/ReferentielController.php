@@ -6,6 +6,7 @@ use App\Enums\FamilleType;
 use App\Http\Controllers\Controller;
 use App\Models\Categorie;
 use App\Models\Journal;
+use App\Models\Marchandise;
 use App\Models\Marche;
 use App\Models\Secteur;
 use App\Models\TypeCommerce;
@@ -140,7 +141,11 @@ class ReferentielController extends Controller
                 'premiere_necessite' => ['nullable', 'boolean'],
             ],
             'types' => ['famille' => ['required', Rule::enum(FamilleType::class)]],
-            'unites' => ['abreviation' => ['required', 'string', 'max:20']],
+            'unites' => [
+                'abreviation' => ['required', 'string', 'max:20'],
+                'quantite_base' => ['nullable', 'numeric', 'min:0.001', 'max:100000'],
+                'base' => ['nullable', Rule::in(array_keys(Marchandise::BASES))],
+            ],
             default => ['description' => ['nullable', 'string', 'max:200']],
         };
     }
@@ -150,6 +155,10 @@ class ReferentielController extends Controller
         $donnees['ordre'] = (int) ($donnees['ordre'] ?? 0);
         if ($liste === 'categories') {
             $donnees['premiere_necessite'] = $request->boolean('premiere_necessite');
+        }
+        if ($liste === 'unites' && blank($donnees['quantite_base'] ?? null)) {
+            $donnees['quantite_base'] = null;
+            $donnees['base'] = null;
         }
 
         return $donnees;

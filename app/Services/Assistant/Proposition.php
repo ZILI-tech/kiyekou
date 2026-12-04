@@ -20,6 +20,7 @@ final class Proposition
         public readonly array $manquants,
         public readonly bool $suffisant,
         public readonly ?int $budgetMinimum,
+        public readonly ?int $personnes = null,
     ) {}
 
     public function total(): int

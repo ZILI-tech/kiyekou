@@ -13,6 +13,8 @@
         ['recensement', route('agent.marchands.create'), 'Inscrire un marchand', 'recensement'],
         ['carte', route('direction.carte'), 'Carte', 'carte'],
         ['signalements', route('direction.signalements.index'), 'Signalements', 'drapeau'],
+        ['annonces', route('direction.annonces.index'), 'Annonces aux marchands', 'annonce'],
+        ['prix', route('direction.prix.index'), 'Prix de première nécessité', 'prix'],
         ['listes', route('direction.listes.index', 'categories'), 'Listes de classement', 'liste'],
         ['plats', route('direction.plats.index'), 'Fiches plats', 'budget'],
         ['synonymes', route('direction.synonymes.index'), 'Synonymes', 'chercher'],

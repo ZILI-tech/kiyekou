@@ -104,6 +104,9 @@ Route::middleware(['auth', 'role:marchand'])->prefix('marchand')->name('marchand
     Route::delete('/ventes/{vente}', [Marchand\VenteController::class, 'destroy'])->name('ventes.destroy');
 
     Route::get('/statistiques', [Marchand\StatistiqueController::class, 'index'])->name('statistiques');
+    Route::get('/annonces', [Marchand\AnnonceController::class, 'index'])->name('annonces');
+    Route::post('/annonces/{annonce}/lue', [Marchand\AnnonceController::class, 'lue'])->name('annonces.lue');
+
     Route::get('/fiche', [Marchand\FicheController::class, 'edit'])->name('fiche');
     Route::get('/carte', [CarteMarchandController::class, 'mienne'])->name('carte');
     Route::put('/fiche', [Marchand\FicheController::class, 'update'])->name('fiche.update');
@@ -190,4 +193,18 @@ Route::middleware(['auth', 'role:direction'])->prefix('direction')->name('direct
 
     Route::get('/sms', [Direction\SmsController::class, 'index'])->name('sms.index');
     Route::post('/sms/test', [Direction\SmsController::class, 'test'])->middleware('throttle:10,1')->name('sms.test');
+
+    // Lot 3 : annonces aux marchands (DIR-13) et suivi des prix de première nécessité (DIR-12).
+    Route::get('/annonces', [Direction\AnnonceController::class, 'index'])->name('annonces.index');
+    Route::get('/annonces/nouvelle', [Direction\AnnonceController::class, 'create'])->name('annonces.create');
+    Route::post('/annonces', [Direction\AnnonceController::class, 'store'])->name('annonces.store');
+    Route::get('/annonces/{annonce}', [Direction\AnnonceController::class, 'edit'])->name('annonces.edit');
+    Route::put('/annonces/{annonce}', [Direction\AnnonceController::class, 'update'])->name('annonces.update');
+    Route::delete('/annonces/{annonce}', [Direction\AnnonceController::class, 'destroy'])->name('annonces.destroy');
+
+    Route::get('/prix', [Direction\PrixController::class, 'index'])->name('prix.index');
+    Route::get('/prix/export', [Direction\PrixController::class, 'export'])->name('prix.export');
+    Route::post('/prix', [Direction\PrixController::class, 'store'])->name('prix.store');
+    Route::put('/prix/{produit}', [Direction\PrixController::class, 'update'])->name('prix.update');
+    Route::post('/prix/{produit}/basculer', [Direction\PrixController::class, 'basculer'])->name('prix.basculer');
 });

@@ -39,6 +39,21 @@
 
         @if ($liste === 'unites')
             <x-champ nom="abreviation" libelle="Abréviation" :valeur="$element->abreviation" requis maxlength="20" class="max-w-xs" />
+            <fieldset class="max-w-md">
+                <legend class="etiquette">Équivaut à <span class="font-normal text-cendre">(facultatif)</span></legend>
+                <div class="grid grid-cols-[1fr_8rem] gap-3">
+                    <label for="quantite_base" class="sr-only">Quantité</label>
+                    <input id="quantite_base" name="quantite_base" type="number" min="0.001" step="any" inputmode="decimal" class="champ"
+                        value="{{ old('quantite_base', saisie($element->quantite_base)) }}" placeholder="50">
+                    <label for="base" class="sr-only">Mesure</label>
+                    <select id="base" name="base" class="champ">
+                        <option value="kg" @selected(old('base', $element->base ?? 'kg') === 'kg')>kilos</option>
+                        <option value="l" @selected(old('base', $element->base) === 'l')>litres</option>
+                    </select>
+                </div>
+                <p class="aide mt-1">Sert à comparer les prix au kilo ou au litre : 1 kilo pour « kilogramme », 50 kilos pour « sac de 50 kg ». Laissez vide pour un bol, un tas ou une pièce.</p>
+                @error('quantite_base')<p class="erreur">{{ $message }}</p>@enderror
+            </fieldset>
         @endif
 
         @if (in_array($liste, ['categories', 'secteurs', 'zones'], true))

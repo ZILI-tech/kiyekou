@@ -41,17 +41,34 @@ class AssistantBudget
         return Catalogue::filtrer($requete, 'recherche', $variantes)->orderBy('ordre')->orderBy('nom')->get();
     }
 
-    public static function pourPlat(Plat $plat, int $budget, ?float $lat = null, ?float $lng = null, string $preference = self::PRIX): Proposition
+    /**
+     * Panier pour un plat. Les quantités minimales de la fiche sont prévues pour $plat->personnes ;
+     * elles suivent le nombre de personnes demandé (BUD-08).
+     */
+    public static function pourPlat(Plat $plat, int $budget, ?float $lat = null, ?float $lng = null, string $preference = self::PRIX, ?int $personnes = null): Proposition
     {
+        $personnes ??= $plat->personnes;
+        $facteur = $personnes / max(1, $plat->personnes);
         $ingredients = $plat->ingredients()->get()->map(fn (IngredientPlat $i) => [
             'libelle' => $i->libelle,
             'mot_cle' => $i->mot_cle,
             'essentiel' => $i->essentiel,
             'part' => $i->part,
-            'minimum' => $i->quantite_min > 0 ? $i->quantite_min : 1.0,
+            'minimum' => self::minimumPour($i->quantite_min > 0 ? $i->quantite_min : 1.0, $facteur),
         ]);
 
-        return self::calculer($ingredients, $budget, $plat, null, $lat, $lng, $preference);
+        return self::calculer($ingredients, $budget, $plat, null, $lat, $lng, $preference, $personnes);
+    }
+
+    /** Minimum d'une fiche ramené au nombre de personnes, arrondi au pas de vente (½ bol, 1 sachet…). */
+    public static function minimumPour(float $minimum, float $facteur): float
+    {
+        if (abs($facteur - 1) < 0.0001) {
+            return $minimum;
+        }
+        $pas = $minimum < 1 ? $minimum : 1.0;
+
+        return max($pas, ceil(round($minimum * $facteur / $pas, 6)) * $pas);
     }
 
     /** Sans fiche plat : autant d'unités du produit que le budget le permet. */
@@ -70,7 +87,7 @@ class AssistantBudget
     }
 
     /** @param  Collection<int, array{libelle: string, mot_cle: string, essentiel: bool, part: int, minimum: float}>  $ingredients */
-    private static function calculer(Collection $ingredients, int $budget, ?Plat $plat, ?string $produit, ?float $lat, ?float $lng, string $preference): Proposition
+    private static function calculer(Collection $ingredients, int $budget, ?Plat $plat, ?string $produit, ?float $lat, ?float $lng, string $preference, ?int $personnes = null): Proposition
     {
         $avecPosition = $lat !== null && $lng !== null;
         $parProximite = $avecPosition && $preference === self::PROCHE;
@@ -138,7 +155,7 @@ class AssistantBudget
                 $ligne->quantite = $ligne->minimum;
             }
 
-            return new Proposition($budget, $plat, $produit, self::ordonner($lignes), $manquants, false, $minimum);
+            return new Proposition($budget, $plat, $produit, self::ordonner($lignes), $manquants, false, $minimum, $personnes);
         }
 
         // 2. Le reste selon les parts indicatives, la plus grande part d'abord.
@@ -179,7 +196,7 @@ class AssistantBudget
             $candidat->quantite = round($candidat->quantite + $candidat->pas(), 2);
         }
 
-        return new Proposition($budget, $plat, $produit, self::ordonner($lignes), $manquants, true, null);
+        return new Proposition($budget, $plat, $produit, self::ordonner($lignes), $manquants, true, null, $personnes);
     }
 
     /** Ajoute des unités jusqu'à la part visée, sans dépasser le budget. */

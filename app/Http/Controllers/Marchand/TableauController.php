@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Marchand;
 
 use App\Enums\StatutCommande;
 use App\Http\Controllers\Controller;
+use App\Models\Annonce;
 use App\Models\Commande;
 use App\Models\LigneVente;
 use App\Models\Marche;
@@ -42,6 +43,8 @@ class TableauController extends Controller
 
         return view('marchand.tableau', [
             'marchand' => $marchand,
+            // Annonces de la direction encore non lues (DIR-13).
+            'annonces' => Annonce::pour($marchand)->enCours()->nonLuesPar($request->user())->orderByDesc('debut_le')->get(),
             'nouvelles' => (int) ($compteurs[StatutCommande::Nouvelle->value] ?? 0),
             'enPreparation' => (int) ($compteurs[StatutCommande::EnPreparation->value] ?? 0),
             'pretes' => (int) ($compteurs[StatutCommande::Prete->value] ?? 0),
