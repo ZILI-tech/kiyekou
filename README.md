@@ -77,7 +77,7 @@ Application Laravel 13 (PHP 8.3 ou plus) prévue pour Laragon et MySQL. Elle pr�
 
 Prérequis : Laragon avec PHP 8.3 ou plus (extensions `pdo_mysql`, `mbstring`, `gd`, `fileinfo` activées) et MySQL ou MariaDB.
 
-1. Décompressez le dossier dans `C:\laragon\www\kiyekou`.
+1. Décompressez l'archive dans `C:\laragon\www` : elle contient le dossier `kiyekou`. Vérifiez que `C:\laragon\www\kiyekou\artisan` existe (et non `C:\laragon\www\kiyekou\kiyekou\artisan`).
 2. Ouvrez le terminal de Laragon dans ce dossier et installez les dépendances PHP :
    ```
    composer install
@@ -102,11 +102,11 @@ Prérequis : Laragon avec PHP 8.3 ou plus (extensions `pdo_mysql`, `mbstring`, `
 
 Les fichiers compilés du front (`public/build`) sont fournis : Node.js n'est pas nécessaire pour faire tourner le site.
 
-Si la page d'accueil de Laravel s'affiche à la place de KIYèKOU, les fichiers du projet ont été remplacés par ceux de `kiyekou-deps` : décompressez à nouveau l'archive dans un dossier vide, puis copiez seulement le dossier `vendor`.
+Si la page d'accueil de Laravel s'affiche à la place de KIYèKOU, Laragon sert un autre projet que KIYèKOU : souvent celui de `kiyekou-deps`, ou un dossier `kiyekou` rangé dans un autre dossier `kiyekou`. Repartez d'un dossier `C:\laragon\www\kiyekou` vide, décompressez l'archive comme à l'étape 1, puis copiez seulement le dossier `vendor` de `kiyekou-deps`.
 
 ## Passer du lot 1 au lot 2
 
-1. Copiez les fichiers de l'archive du lot 2 par-dessus le dossier `C:\laragon\www\kiyekou`, en gardant votre `vendor` et votre `.env`.
+1. Copiez le contenu du dossier `kiyekou` de l'archive par-dessus `C:\laragon\www\kiyekou`, en gardant votre `vendor` et votre `.env`.
 2. Ajoutez à votre `.env` les lignes `SMS_` de `.env.example` (facultatif : sans elles, les SMS restent dans le journal).
 3. Dans le terminal de Laragon :
    ```
