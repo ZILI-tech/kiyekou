@@ -1,14 +1,28 @@
 <x-layouts.direction titre="Tableau de bord" actif="tableau">
     @php($partPpn = $totalActifs > 0 ? round($vendeursPpn / $totalActifs * 100) : 0)
 
-    @if ($enAttente + $emplacementsAValider > 0)
-        <a href="{{ route('direction.validations') }}" class="mb-5 flex items-center gap-3 rounded-2xl bg-mais p-4 font-semibold text-encre hover:bg-mais-fonce">
-            <x-icone nom="validations" />
-            <span class="flex-1">
-                {{ $enAttente }} inscription{{ $enAttente > 1 ? 's' : '' }} et {{ $emplacementsAValider }} changement{{ $emplacementsAValider > 1 ? 's' : '' }} d'emplacement à valider
-            </span>
-            <x-icone nom="fleche-droite" />
-        </a>
+    @if ($enAttente + $emplacementsAValider + $signalements > 0)
+        <div class="mb-5 grid gap-3">
+            @if ($enAttente + $emplacementsAValider > 0)
+                <a href="{{ route('direction.validations') }}" class="flex items-center gap-3 rounded-2xl bg-mais p-4 font-semibold text-encre hover:bg-mais-fonce">
+                    <x-icone nom="validations" />
+                    <span class="flex-1">
+                        {{ collect([
+                            $enAttente > 0 ? $enAttente.' inscription'.($enAttente > 1 ? 's' : '') : null,
+                            $emplacementsAValider > 0 ? $emplacementsAValider.' changement'.($emplacementsAValider > 1 ? 's' : '')." d'emplacement" : null,
+                        ])->filter()->implode(' et ') }} à valider
+                    </span>
+                    <x-icone nom="fleche-droite" />
+                </a>
+            @endif
+            @if ($signalements > 0)
+                <a href="{{ route('direction.signalements.index') }}" class="flex items-center gap-3 rounded-2xl bg-piment-pale p-4 font-semibold text-piment hover:bg-[#f9d6d1]">
+                    <x-icone nom="drapeau" />
+                    <span class="flex-1">{{ $signalements }} signalement{{ $signalements > 1 ? 's' : '' }} de client à traiter</span>
+                    <x-icone nom="fleche-droite" />
+                </a>
+            @endif
+        </div>
     @endif
 
     <section class="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Recensement">
@@ -38,6 +52,13 @@
         <div class="rounded-2xl bg-voile p-4"><p class="text-sm text-cendre">Ventes déclarées de la semaine</p><p class="prix text-2xl">{{ fcfa($ventesSemaine) }}</p></div>
     </section>
     <p class="mt-2 text-sm text-cendre">Les ventes déclarées regroupent les commandes remises et les ventes sur place saisies par les marchands.</p>
+
+    <section class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Paniers et assistant budget">
+        <div class="surface p-4"><p class="text-sm text-cendre">Paniers chez plusieurs marchands, cette semaine</p><p class="font-titre text-2xl font-bold">{{ $paniersSemaine }}</p></div>
+        <div class="surface p-4"><p class="text-sm text-cendre">Dont composés par l'assistant budget</p><p class="font-titre text-2xl font-bold">{{ $paniersAssistant }}</p></div>
+        <a href="{{ route('direction.plats.index') }}" class="surface p-4 hover:border-teinture"><p class="text-sm text-cendre">Fiches plats proposées</p><p class="font-titre text-2xl font-bold">{{ $platsActifs }}</p></a>
+        <div class="surface p-4"><p class="text-sm text-cendre">Prix à confirmer par les marchands</p><p @class(['font-titre text-2xl font-bold', 'text-piment' => $prixAConfirmer > 0])>{{ $prixAConfirmer }}</p></div>
+    </section>
 
     <div class="mt-6 grid gap-4 lg:grid-cols-2">
         @include('partials.repartition', ['titre' => 'Par catégorie', 'lignes' => $parCategorie])

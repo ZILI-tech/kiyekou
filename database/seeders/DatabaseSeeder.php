@@ -7,7 +7,7 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * php artisan migrate --seed : listes de la direction + données de démonstration.
+     * php artisan migrate --seed : listes de la direction, fiches plats, synonymes et données de démonstration.
      * En production, n'exécutez que ReferentielSeeder puis « php artisan kiyekou:creer-direction ».
      */
     public function run(): void
@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             CompteDemoSeeder::class,
             MarchandDemoSeeder::class,
             ActiviteDemoSeeder::class,
+            Lot2DemoSeeder::class,
         ]);
     }
 }

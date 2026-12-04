@@ -9,14 +9,17 @@ use App\Http\Controllers\Controller;
 use App\Models\Categorie;
 use App\Models\Commande;
 use App\Models\Journal;
-use App\Models\Marche;
 use App\Models\Marchand;
+use App\Models\Marche;
 use App\Models\Secteur;
 use App\Models\TypeCommerce;
 use App\Models\Vente;
 use App\Models\Zone;
 use App\Notifications\InscriptionTraitee;
+use App\Services\Doublons;
 use App\Services\MarchandFormulaire;
+use App\Services\MessagesSms;
+use App\Services\Sms;
 use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -51,6 +54,8 @@ class MarchandController extends Controller
             'commandes' => Commande::where('marchand_id', $marchand->id)->selectRaw('statut, count(*) as nombre')->groupBy('statut')->pluck('nombre', 'statut'),
             'ventesMois' => (int) Vente::where('marchand_id', $marchand->id)->where('vendu_le', '>=', now()->subDays(30))->sum('montant'),
             'journal' => Journal::where('objet_type', 'Marchand')->where('objet_id', $marchand->id)->with('user')->latest('created_at')->limit(20)->get(),
+            'doublons' => Doublons::pourMarchand($marchand),
+            'visibilite' => $marchand->visites()->where('jour', '>=', now()->subDays(29)->toDateString())->selectRaw('coalesce(sum(vues), 0) as vues, coalesce(sum(apparitions), 0) as apparitions')->first(),
         ]);
     }
 
@@ -65,6 +70,7 @@ class MarchandController extends Controller
         ]);
         Journal::ecrire('validation', $marchand, 'Validation de « '.$marchand->nom_commercial.' »');
         $marchand->user->notify(new InscriptionTraitee($marchand));
+        Sms::envoyer($marchand->user->telephone, MessagesSms::decisionFiche($marchand), 'inscription');
 
         return back()->with('succes', '« '.$marchand->nom_commercial.' » est validé : sa vitrine est visible.');
     }
@@ -78,10 +84,13 @@ class MarchandController extends Controller
     {
         $reponse = $this->changerStatut($request, $marchand, StatutMarchand::Suspendu, 'suspension', 'Suspension');
 
-        // RG-06 : les commandes ouvertes sont signalées à la direction dans le message.
-        $ouvertes = Commande::where('marchand_id', $marchand->id)->ouvertes()->count();
-        if ($ouvertes > 0) {
-            session()->flash('erreur', "Attention : {$ouvertes} commande(s) de ce marchand restent ouvertes. Prévenez les clients.");
+        // RG-06 : les commandes ouvertes sont signalées à la direction et, par SMS, aux clients.
+        $ouvertes = Commande::where('marchand_id', $marchand->id)->ouvertes()->with('marchand')->get();
+        foreach ($ouvertes as $commande) {
+            Sms::envoyer($commande->client_telephone, MessagesSms::marchandSuspendu($commande), 'marchand_suspendu');
+        }
+        if ($ouvertes->isNotEmpty()) {
+            session()->flash('erreur', 'Attention : '.$ouvertes->count().' commande(s) de ce marchand restent ouvertes. Les clients ont été prévenus par SMS si les SMS sont activés.');
         }
 
         return $reponse;
@@ -107,6 +116,7 @@ class MarchandController extends Controller
         $code = MarchandFormulaire::codeAleatoire();
         $marchand->user->update(['password' => $code]);
         Journal::ecrire('code', $marchand, 'Nouveau code secret pour « '.$marchand->nom_commercial.' »');
+        Sms::envoyer($marchand->user->telephone, MessagesSms::identifiants($marchand, $code, nouveauCode: true), 'identifiants', secret: $code);
 
         return redirect()->route('agent.identifiants', $marchand)->with('code_secret', $code);
     }
@@ -137,6 +147,7 @@ class MarchandController extends Controller
         $marchand->update(['statut' => $statut, 'motif_statut' => $donnees['motif']]);
         Journal::ecrire($action, $marchand, $libelle.' de « '.$marchand->nom_commercial.' » : '.$donnees['motif']);
         $marchand->user->notify(new InscriptionTraitee($marchand));
+        Sms::envoyer($marchand->user->telephone, MessagesSms::decisionFiche($marchand), 'inscription');
 
         return back()->with('succes', $libelle.' enregistré'.($statut === StatutMarchand::Suspendu ? 'e' : '').'.');
     }

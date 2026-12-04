@@ -16,8 +16,18 @@
             <a href="{{ route('agent.marchands.edit', $marchand) }}" class="btn btn-contour btn-sm"><x-icone nom="modifier" :taille="18" /> Corriger la fiche</a>
             <a href="{{ route('agent.marchandises.index', $marchand) }}" class="btn btn-contour btn-sm"><x-icone nom="marchandises" :taille="18" /> Marchandises</a>
             <a href="{{ route('vitrine', $marchand) }}" class="btn btn-contour btn-sm">Voir la vitrine</a>
+            <a href="{{ route('agent.carte', $marchand) }}" class="btn btn-contour btn-sm" target="_blank"><x-icone nom="imprimer" :taille="18" /> Carte à imprimer</a>
         </div>
     </div>
+
+    @if ($doublons->isNotEmpty())
+        <p class="mt-4 rounded-xl bg-mais-pale px-4 py-3">
+            <span class="font-semibold">Doublon possible dans la même zone :</span>
+            @foreach ($doublons as $d)
+                <a class="lien" href="{{ route('direction.marchands.show', $d) }}">{{ $d->nom_commercial }}</a> ({{ $d->user->nom_complet }}, {{ tel($d->user->telephone) }}, {{ mb_strtolower($d->statut->libelle()) }})@if (! $loop->last), @endif
+            @endforeach
+        </p>
+    @endif
 
     {{-- Décisions de la direction (INS-06, DIR-04) --}}
     <section class="surface mt-5 p-4" aria-labelledby="titre-decision">
@@ -101,6 +111,8 @@
                 <div><dt class="text-sm text-cendre">Commandes ouvertes</dt><dd class="font-titre text-2xl font-bold">{{ collect(StatutCommande::ouverts())->sum(fn ($s) => $commandes[$s->value] ?? 0) }}</dd></div>
                 <div><dt class="text-sm text-cendre">Commandes remises</dt><dd class="font-titre text-2xl font-bold">{{ $commandes[StatutCommande::Livree->value] ?? 0 }}</dd></div>
                 <div><dt class="text-sm text-cendre">Ventes sur 30 jours</dt><dd class="prix text-xl">{{ fcfa($ventesMois) }}</dd></div>
+                <div><dt class="text-sm text-cendre">Vues de la vitrine, 30 jours</dt><dd class="font-titre text-2xl font-bold">{{ (int) $visibilite->vues }}</dd></div>
+                <div><dt class="text-sm text-cendre">Apparitions dans la recherche</dt><dd class="font-titre text-2xl font-bold">{{ (int) $visibilite->apparitions }}</dd></div>
             </dl>
         </section>
     </div>
@@ -118,7 +130,7 @@
                             <tr>
                                 <td>{{ $m->designation }}</td>
                                 <td class="text-sm">{{ $m->categorie->nom }}</td>
-                                <td class="whitespace-nowrap text-right">{{ fcfa($m->prix) }} / {{ $m->unite->nom }}</td>
+                                <td class="whitespace-nowrap text-right">{{ fcfa($m->prix) }} le {{ $m->unite->nom }}@if ($m->prixAConfirmer())<span class="badge badge-mais ml-1">à confirmer</span>@endif</td>
                                 <td class="text-right">{{ $m->quantite !== null ? qte($m->quantite) : '' }}</td>
                                 <td>{{ $m->disponible ? 'Disponible' : 'Épuisé' }}{{ $m->visible ? '' : ', masquée' }}</td>
                             </tr>

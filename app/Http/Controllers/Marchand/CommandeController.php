@@ -2,13 +2,21 @@
 
 namespace App\Http\Controllers\Marchand;
 
+use App\Enums\Role;
 use App\Enums\StatutCommande;
 use App\Http\Controllers\Controller;
 use App\Models\Commande;
+use App\Models\Signalement;
+use App\Models\User;
 use App\Models\Vente;
+use App\Notifications\SignalementRecu;
+use App\Services\MessagesSms;
+use App\Services\Sms;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /** Traitement des commandes par le marchand (CMD-09 à CMD-12). */
@@ -43,7 +51,7 @@ class CommandeController extends Controller
     {
         $this->autoriser($request, $commande);
         $commande->expirerSiDepassee();
-        $commande->load(['lignes.marchandise.unite']);
+        $commande->load(['lignes.marchandise.unite', 'panier']);
 
         return view('marchand.commandes.show', [
             'commande' => $commande,
@@ -99,6 +107,7 @@ class CommandeController extends Controller
             'prete_le' => now(),
             'total_final' => $commande->totalCalcule(),
         ]);
+        Sms::envoyer($commande->client_telephone, MessagesSms::commandePrete($commande->load(['marchand', 'panier'])), 'commande_prete');
 
         return redirect()->route('marchand.commandes.show', ['commande' => $commande->code, 'scan' => $request->boolean('scan') ?: null])
             ->with('succes', 'Commande prête. Le client la voit sur sa page de suivi.');
@@ -165,8 +174,38 @@ class CommandeController extends Controller
             'annulee_par' => 'marchand',
             'motif_annulation' => $donnees['motif'],
         ]);
+        Sms::envoyer($commande->client_telephone, MessagesSms::annuleeParMarchand($commande->load('marchand')), 'commande_annulee');
 
         return redirect()->route('marchand.commandes.show', $commande->code)->with('succes', 'Commande annulée.');
+    }
+
+    /** Le marchand signale un client à la direction (DIR-11). */
+    public function signaler(Request $request, Commande $commande): RedirectResponse
+    {
+        $this->autoriser($request, $commande);
+        $donnees = $request->validate([
+            'motif_signalement' => ['required', Rule::in(array_keys(Signalement::MOTIFS))],
+            'details' => ['nullable', 'string', 'max:500'],
+        ], ['motif_signalement.required' => 'Choisissez le motif du signalement.']);
+
+        if (Signalement::where('commande_id', $commande->id)->exists()) {
+            return back()->with('erreur', 'Vous avez déjà signalé ce client pour cette commande.');
+        }
+
+        $signalement = Signalement::create([
+            'marchand_id' => $commande->marchand_id,
+            'commande_id' => $commande->id,
+            'telephone' => $commande->client_telephone,
+            'motif' => $donnees['motif_signalement'],
+            'details' => $donnees['details'] ?? null,
+            'statut' => Signalement::OUVERT,
+        ]);
+        Notification::send(
+            User::where('role', Role::Direction->value)->where('actif', true)->get(),
+            new SignalementRecu($signalement->load('marchand'))
+        );
+
+        return back()->with('succes', 'Signalement envoyé à la direction du marché.');
     }
 
     private function autoriser(Request $request, Commande $commande): void

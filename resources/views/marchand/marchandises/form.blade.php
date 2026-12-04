@@ -38,9 +38,13 @@
             </div>
         </div>
 
-        <x-champ nom="quantite" :libelle="$marchand->installation->avecStock() ? 'Quantité en stock' : 'Quantité en stock (facultatif pour un étal)'" type="number"
-            :valeur="saisie($marchandise->quantite)" :requis="$marchand->installation->avecStock()" min="0" step="any" inputmode="decimal"
-            aide="La marchandise passe « Épuisée » quand le stock tombe à zéro." />
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-champ nom="quantite" :libelle="$marchand->installation->avecStock() ? 'Quantité en stock' : 'Quantité en stock (facultatif pour un étal)'" type="number"
+                :valeur="saisie($marchandise->quantite)" :requis="$marchand->installation->avecStock()" min="0" step="any" inputmode="decimal"
+                aide="La marchandise passe « Épuisée » quand le stock tombe à zéro." />
+            <x-champ nom="seuil_alerte" libelle="Me prévenir quand il en reste" type="number" :valeur="saisie($marchandise->seuil_alerte)"
+                min="0" step="any" inputmode="decimal" aide="Facultatif. Exemple : 5 pour être prévenu à 5 unités." />
+        </div>
 
         <x-champ nom="description" libelle="Description" type="textarea" :valeur="$marchandise->description" maxlength="500" rows="2" placeholder="Origine, qualité, taille…" />
 

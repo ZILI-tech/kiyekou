@@ -12,6 +12,14 @@
                         <p class="text-sm">{{ $m->installation->libelle() }}, {{ $m->emplacement() }}</p>
                         <p class="text-sm">{{ $m->categories->pluck('nom')->implode(', ') }}</p>
                         <p class="mt-1 text-sm text-cendre">Inscrit {{ $m->created_at->diffForHumans() }}</p>
+                        @if ($m->doublons->isNotEmpty())
+                            <p class="mt-2 rounded-xl bg-mais-pale px-3 py-2 text-sm">
+                                <span class="font-semibold">Doublon possible :</span>
+                                @foreach ($m->doublons as $d)
+                                    <a class="lien" href="{{ route('direction.marchands.show', $d) }}">{{ $d->nom_commercial }}</a> ({{ $d->user->nom_complet }}, {{ tel($d->user->telephone) }})@if (! $loop->last), @endif
+                                @endforeach
+                            </p>
+                        @endif
                         <div class="mt-3 flex flex-wrap gap-2">
                             <form method="post" action="{{ route('direction.marchands.valider', $m) }}">
                                 @csrf

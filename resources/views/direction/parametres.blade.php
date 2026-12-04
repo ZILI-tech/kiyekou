@@ -5,7 +5,7 @@
         @csrf
         @method('PUT')
 
-        <section class="surface grid gap-4 p-5">
+        <section class="surface grid content-start gap-4 self-start p-5">
             <h2 class="text-lg font-bold">Présentation</h2>
             <x-champ nom="nom" libelle="Nom du marché" :valeur="$marche->nom" requis maxlength="120" />
             <x-champ nom="ville" libelle="Ville" :valeur="$marche->ville" maxlength="80" />
@@ -47,7 +47,32 @@
                 <x-champ nom="delai_expiration_heures" libelle="Délai de retrait, en heures" type="number" :valeur="$marche->delai_expiration_heures" requis min="1" max="720"
                     aide="Une commande non retirée dans ce délai passe « Expirée » (48 h proposé)." />
                 <x-champ nom="max_commandes_ouvertes" libelle="Commandes en cours par numéro de client" type="number" :valeur="$marche->max_commandes_ouvertes" requis min="1" max="50"
-                    aide="Limite les fausses commandes (3 proposé)." />
+                    aide="Limite les fausses commandes (3 proposé). Un panier chez plusieurs marchands compte pour une." />
+                <x-champ nom="alerte_expiration_heures" libelle="Alerte avant l'expiration, en heures" type="number" :valeur="$marche->alerte_expiration_heures" requis min="0" max="72"
+                    aide="Le marchand et le client sont prévenus ce nombre d'heures avant l'expiration (6 proposé, 0 pour ne pas prévenir)." />
+                <x-champ nom="delai_prix_jours" libelle="Prix « à confirmer » après, en jours" type="number" :valeur="$marche->delai_prix_jours" requis min="1" max="90"
+                    aide="Un prix inchangé depuis ce délai s'affiche « à confirmer » et sort de l'assistant budget (14 proposé)." />
+            </section>
+
+            <section class="surface grid gap-3 p-5" aria-labelledby="titre-sms">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="titre-sms" class="text-lg font-bold">SMS</h2>
+                    <a href="{{ route('direction.sms.index') }}" class="lien text-sm">Journal des SMS</a>
+                </div>
+                <p class="text-sm {{ $pilote === 'journal' ? 'rounded-xl bg-mais-pale p-3' : 'text-cendre' }}">
+                    {{ $pilote === 'journal'
+                        ? 'Mode journal : aucun fournisseur SMS n\'est configuré. Les SMS sont préparés dans le journal, sans être envoyés ni facturés.'
+                        : 'Les SMS partent par le fournisseur configuré sur le serveur. Chaque SMS est facturé.' }}
+                </p>
+                <fieldset class="grid gap-2">
+                    <legend class="etiquette">Envoyer un SMS pour</legend>
+                    @foreach ($evenements as $cle => [$libelle, $destinataire])
+                        <label class="case items-start py-2.5">
+                            <input type="checkbox" name="sms_evenements[]" value="{{ $cle }}" class="mt-0.5" @checked(in_array($cle, old('sms_evenements', $marche->sms_evenements ?? array_keys($evenements)), true))>
+                            <span><span class="font-medium">{{ $libelle }}</span> <span class="block text-sm text-cendre">{{ $destinataire }}</span></span>
+                        </label>
+                    @endforeach
+                </fieldset>
             </section>
 
             <div><button class="btn btn-primaire w-full sm:w-auto">Enregistrer les paramètres</button></div>

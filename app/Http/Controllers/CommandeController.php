@@ -4,13 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Enums\StatutCommande;
 use App\Models\Commande;
-use App\Models\Marche;
 use App\Models\Marchand;
+use App\Models\Panier;
 use App\Notifications\CommandeAnnuleeParClient;
-use App\Notifications\NouvelleCommande;
+use App\Services\MessagesSms;
+use App\Services\PriseDeCommande;
+use App\Services\Sms;
 use App\Support\CodeCommande;
+use App\Support\PanierSession;
 use App\Support\QrCode;
-use App\Support\Telephone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +22,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * Côté client : passer une commande, suivre son état, l'annuler tant qu'elle est nouvelle.
+ * Côté client : passer une commande, suivre son état ou celui d'un panier, annuler tant que
+ * la commande est nouvelle. Un code désigne une commande ou un panier de plusieurs commandes.
  */
 class CommandeController extends Controller
 {
@@ -43,6 +46,7 @@ class CommandeController extends Controller
             'articles' => $articles,
             'preselection' => $request->integer('article') ?: null,
             'libre' => trim((string) $request->input('libre', '')),
+            'panier' => PanierSession::nombre(),
             'client' => [
                 'nom' => old('client_nom', $user?->nom_complet ?? ''),
                 'telephone' => old('client_telephone', $user?->telephone ?? ''),
@@ -53,82 +57,53 @@ class CommandeController extends Controller
     public function store(Request $request, Marchand $marchand): RedirectResponse
     {
         abort_unless($marchand->estActif(), 404);
+        PriseDeCommande::normaliserClient($request);
 
-        $request->merge([
-            'client_telephone' => Telephone::normaliser($request->input('client_telephone')),
-            'client_whatsapp' => Telephone::normaliser($request->input('client_whatsapp')) ?: null,
-        ]);
+        $donnees = $request->validate(PriseDeCommande::reglesLignes() + PriseDeCommande::reglesClient(), PriseDeCommande::messages());
 
-        $donnees = $request->validate([
-            'articles' => ['nullable', 'array'],
-            'articles.*' => ['nullable', 'numeric', 'min:0', 'max:9999'],
-            'libres' => ['nullable', 'array', 'max:30'],
-            'libres.*.designation' => ['nullable', 'string', 'max:120'],
-            'libres.*.quantite' => ['nullable', 'numeric', 'min:0.1', 'max:9999', 'required_with:libres.*.designation'],
-            'libres.*.unite' => ['nullable', 'string', 'max:40'],
-            'client_nom' => ['required', 'string', 'max:80'],
-            'client_telephone' => ['required', 'digits:8'],
-            'client_whatsapp' => ['nullable', 'digits:8'],
-            'client_quartier' => ['nullable', 'string', 'max:80'],
-            'heure_passage' => ['nullable', 'string', 'max:60'],
-            'note' => ['nullable', 'string', 'max:500'],
-        ], [
-            'libres.*.quantite.required_with' => 'Indiquez la quantité de chaque article de la liste libre.',
-        ]);
-
-        $lignes = $this->lignes($marchand, $donnees);
+        $lignes = PriseDeCommande::lignes($marchand, $donnees['articles'] ?? [], $donnees['libres'] ?? []);
         if ($lignes === []) {
             throw ValidationException::withMessages([
                 'articles' => 'Ajoutez au moins un article : une marchandise de la vitrine ou une ligne de la liste libre.',
             ]);
         }
+        PriseDeCommande::verifierClient($donnees['client_telephone']);
 
-        // RG-15 : nombre de commandes ouvertes limité par numéro de client.
-        $marche = Marche::courant();
-        $ouvertes = Commande::ouvertes()->where('client_telephone', $donnees['client_telephone'])->count();
-        if ($ouvertes >= $marche->max_commandes_ouvertes) {
-            throw ValidationException::withMessages([
-                'client_telephone' => "Ce numéro a déjà {$ouvertes} commandes en cours. Retirez-en une ou annulez-la avant d'en passer une autre.",
-            ]);
-        }
-
-        $commande = DB::transaction(function () use ($marchand, $donnees, $lignes, $marche, $request) {
-            $commande = Commande::create([
-                'code' => CodeCommande::generer(),
-                'marchand_id' => $marchand->id,
-                'client_id' => $request->user()?->id,
-                'client_nom' => $donnees['client_nom'],
-                'client_telephone' => $donnees['client_telephone'],
-                'client_whatsapp' => $donnees['client_whatsapp'] ?? null,
-                'client_quartier' => $donnees['client_quartier'] ?? null,
-                'heure_passage' => $donnees['heure_passage'] ?? null,
-                'note' => $donnees['note'] ?? null,
-                'statut' => StatutCommande::Nouvelle,
-                'total_estime' => array_sum(array_map(fn ($l) => $l['montant'] ?? 0, $lignes)),
-                'limite_retrait' => now()->addHours($marche->delai_expiration_heures),
-            ]);
-            $commande->lignes()->createMany($lignes);
-
-            return $commande;
-        });
-
-        $marchand->user->notify(new NouvelleCommande($commande));
+        $commande = DB::transaction(fn () => PriseDeCommande::creer($marchand, $lignes, $donnees, $request->user()?->id));
+        PriseDeCommande::prevenirMarchand($commande);
 
         return redirect()->route('commande.suivi', $commande->code)->with('nouvelle_commande', true);
     }
 
     public function show(Request $request, string $code): View|RedirectResponse
     {
-        $commande = $this->trouver($code);
+        [$commande, $panier] = $this->trouver($code);
+        $marchand = $request->user()?->marchand;
+
+        if ($panier) {
+            $panier->load(['commandes.lignes', 'commandes.marchand.zone', 'commandes.marchand.user', 'plat']);
+            $panier->commandes->each->expirerSiDepassee();
+
+            // Le marchand qui scanne le QR code du panier arrive sur sa propre commande.
+            $sienne = $marchand ? $panier->commandes->firstWhere('marchand_id', $marchand->id) : null;
+            if ($sienne) {
+                return redirect()->route('marchand.commandes.show', ['commande' => $sienne->code, 'scan' => 1]);
+            }
+
+            return view('commande.panier', [
+                'panier' => $panier,
+                'qr' => QrCode::svg(route('commande.suivi', $panier->code)),
+            ]);
+        }
+
         $commande->expirerSiDepassee();
 
         // Le marchand qui scanne le QR code avec l'appareil photo arrive sur son écran de retrait.
-        $marchand = $request->user()?->marchand;
         if ($marchand && $marchand->id === $commande->marchand_id) {
             return redirect()->route('marchand.commandes.show', ['commande' => $commande->code, 'scan' => 1]);
         }
 
-        $commande->load(['lignes', 'marchand.zone']);
+        $commande->load(['lignes', 'marchand.zone', 'panier']);
 
         return view('commande.suivi', [
             'commande' => $commande,
@@ -138,17 +113,29 @@ class CommandeController extends Controller
 
     public function qr(string $code): Response
     {
-        $commande = $this->trouver($code);
+        [$commande, $panier] = $this->trouver($code);
+        $code = $panier?->code ?? $commande->code;
 
-        return response(QrCode::svg(route('commande.suivi', $commande->code), 480), 200, [
+        return response(QrCode::svg(route('commande.suivi', $code), 480), 200, [
             'Content-Type' => 'image/svg+xml',
             'Cache-Control' => 'public, max-age=86400',
         ]);
     }
 
+    /** État interrogé par la page de suivi pour se recharger quand il change. */
     public function statut(string $code): JsonResponse
     {
-        $commande = $this->trouver($code);
+        [$commande, $panier] = $this->trouver($code);
+
+        if ($panier) {
+            $panier->commandes->each->expirerSiDepassee();
+
+            return response()->json([
+                'statut' => $panier->commandes()->orderBy('id')->get(['id', 'statut'])->map(fn (Commande $c) => $c->statut->value)->implode(','),
+                'libelle' => null,
+            ]);
+        }
+
         $commande->expirerSiDepassee();
 
         return response()->json(['statut' => $commande->statut->value, 'libelle' => $commande->statut->libelle()]);
@@ -156,7 +143,8 @@ class CommandeController extends Controller
 
     public function annuler(string $code): RedirectResponse
     {
-        $commande = $this->trouver($code);
+        [$commande] = $this->trouver($code);
+        abort_if($commande === null, 404);
 
         if ($commande->statut !== StatutCommande::Nouvelle) {
             return back()->with('erreur', 'Le marchand a déjà commencé à préparer cette commande : appelez-le pour l\'annuler.');
@@ -168,65 +156,22 @@ class CommandeController extends Controller
             'annulee_par' => 'client',
         ]);
         $commande->marchand->user->notify(new CommandeAnnuleeParClient($commande));
+        Sms::envoyer($commande->marchand->user->telephone, MessagesSms::annuleeParClient($commande), 'commande_annulee');
 
-        return back()->with('succes', 'Commande annulée. Le marchand a été prévenu.');
+        return back()->with('succes', 'Commande '.$commande->code.' annulée. Le marchand a été prévenu.');
     }
 
-    private function trouver(string $code): Commande
+    /** @return array{0: ?Commande, 1: ?Panier} */
+    private function trouver(string $code): array
     {
         $code = CodeCommande::extraire($code);
         abort_if($code === null, 404);
 
-        return Commande::where('code', $code)->firstOrFail();
-    }
-
-    /**
-     * Lignes de la commande : marchandises de la vitrine au prix affiché,
-     * puis lignes libres sans prix (CMD-01, CMD-02).
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function lignes(Marchand $marchand, array $donnees): array
-    {
-        $catalogue = $marchand->marchandises()
-            ->where('disponible', true)
-            ->where('visible', true)
-            ->with('unite')
-            ->get()
-            ->keyBy('id');
-
-        $lignes = [];
-        foreach ($donnees['articles'] ?? [] as $id => $quantite) {
-            $quantite = (float) $quantite;
-            $article = $catalogue->get((int) $id);
-            if ($quantite <= 0 || ! $article) {
-                continue;
-            }
-            $lignes[] = [
-                'marchandise_id' => $article->id,
-                'designation' => $article->designation,
-                'quantite' => $quantite,
-                'unite' => $article->unite->nom,
-                'prix_unitaire' => $article->prix,
-                'montant' => (int) round($article->prix * $quantite),
-            ];
+        $panier = Panier::where('code', $code)->first();
+        if ($panier) {
+            return [null, $panier];
         }
 
-        foreach ($donnees['libres'] ?? [] as $libre) {
-            $designation = trim((string) ($libre['designation'] ?? ''));
-            if ($designation === '') {
-                continue;
-            }
-            $lignes[] = [
-                'marchandise_id' => null,
-                'designation' => $designation,
-                'quantite' => (float) ($libre['quantite'] ?? 1),
-                'unite' => trim((string) ($libre['unite'] ?? '')) ?: null,
-                'prix_unitaire' => null,
-                'montant' => null,
-            ];
-        }
-
-        return $lignes;
+        return [Commande::where('code', $code)->firstOrFail(), null];
     }
 }

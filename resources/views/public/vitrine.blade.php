@@ -14,6 +14,7 @@
         <div class="min-w-0">
             <h1 class="text-[1.75rem] font-bold">{{ $marchand->nom_commercial }}</h1>
             <p class="text-cendre">{{ $marchand->installation->libelle() }}, {{ $marchand->user->prenoms }} {{ $marchand->user->nom }}</p>
+            <x-presence :marchand="$marchand" class="mt-1" />
             <ul class="mt-2 flex flex-wrap gap-1.5">
                 @foreach ($marchand->categories as $categorie)
                     <li><a href="{{ route('categories.show', $categorie) }}" class="badge badge-teinture">{{ $categorie->nom }}</a></li>
@@ -73,6 +74,9 @@
                         <p class="text-right">
                             <span class="prix block text-lg">{{ fcfa($article->prix) }}</span>
                             <span class="text-sm text-cendre">le {{ $article->unite->nom }}</span>
+                            @if ($article->disponible && $article->prixAConfirmer())
+                                <span class="badge badge-mais mt-1">Prix à confirmer</span>
+                            @endif
                         </p>
                     </li>
                 @endforeach

@@ -3,15 +3,18 @@
 use App\Http\Controllers\AccueilController;
 use App\Http\Controllers\Agent\MarchandController as AgentMarchandController;
 use App\Http\Controllers\Agent\MarchandiseController as AgentMarchandiseController;
+use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\Auth\ConnexionController;
 use App\Http\Controllers\Auth\InscriptionClientController;
 use App\Http\Controllers\Auth\InscriptionMarchandController;
+use App\Http\Controllers\CarteMarchandController;
 use App\Http\Controllers\CategorieController;
 use App\Http\Controllers\CommandeController;
 use App\Http\Controllers\CompteClientController;
 use App\Http\Controllers\Direction;
 use App\Http\Controllers\Marchand;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PanierController;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\RechercheController;
 use App\Http\Controllers\SuiviController;
@@ -27,12 +30,21 @@ Route::get('/', [AccueilController::class, 'index'])->name('accueil');
 Route::get('/categories', [CategorieController::class, 'index'])->name('categories.index');
 Route::get('/categories/{categorie}', [CategorieController::class, 'show'])->name('categories.show');
 Route::get('/recherche', [RechercheController::class, 'index'])->name('recherche');
+Route::get('/recherche/suggestions', [RechercheController::class, 'suggestions'])->middleware('throttle:120,1')->name('recherche.suggestions');
 Route::get('/plan', [PlanController::class, 'index'])->name('plan');
 Route::get('/plan/donnees', [PlanController::class, 'donnees'])->name('plan.donnees');
 Route::get('/marchands/{marchand}', [VitrineController::class, 'show'])->name('vitrine');
 Route::get('/marchands/{marchand}/commander', [CommandeController::class, 'create'])->name('commande.creer');
 Route::post('/marchands/{marchand}/commander', [CommandeController::class, 'store'])
     ->middleware('throttle:10,1')->name('commande.enregistrer');
+
+// Assistant budget et panier chez plusieurs marchands (lot 2)
+Route::get('/assistant', [AssistantController::class, 'index'])->name('assistant');
+Route::post('/assistant/panier', [AssistantController::class, 'commander'])->middleware('throttle:20,1')->name('assistant.commander');
+Route::get('/panier', [PanierController::class, 'show'])->name('panier');
+Route::post('/panier', [PanierController::class, 'modifier'])->name('panier.modifier');
+Route::post('/panier/commander', [PanierController::class, 'commander'])->middleware('throttle:10,1')->name('panier.commander');
+Route::post('/marchands/{marchand}/panier', [PanierController::class, 'ajouter'])->name('panier.ajouter');
 
 Route::get('/suivi', [SuiviController::class, 'create'])->name('suivi');
 Route::post('/suivi', [SuiviController::class, 'store'])->name('suivi.chercher');
@@ -76,6 +88,7 @@ Route::middleware(['auth', 'role:marchand'])->prefix('marchand')->name('marchand
     Route::post('/commandes/{commande}/prete', [Marchand\CommandeController::class, 'prete'])->name('commandes.prete');
     Route::post('/commandes/{commande}/remettre', [Marchand\CommandeController::class, 'remettre'])->name('commandes.remettre');
     Route::post('/commandes/{commande}/annuler', [Marchand\CommandeController::class, 'annuler'])->name('commandes.annuler');
+    Route::post('/commandes/{commande}/signaler', [Marchand\CommandeController::class, 'signaler'])->name('commandes.signaler');
 
     Route::get('/scanner', [Marchand\ScannerController::class, 'index'])->name('scanner');
     Route::post('/scanner', [Marchand\ScannerController::class, 'store'])->name('scanner.chercher');
@@ -86,11 +99,13 @@ Route::middleware(['auth', 'role:marchand'])->prefix('marchand')->name('marchand
         ->parameters(['marchandises' => 'marchandise']);
 
     Route::get('/ventes', [Marchand\VenteController::class, 'index'])->name('ventes.index');
+    Route::get('/ventes/export', [Marchand\VenteController::class, 'export'])->name('ventes.export');
     Route::post('/ventes', [Marchand\VenteController::class, 'store'])->name('ventes.store');
     Route::delete('/ventes/{vente}', [Marchand\VenteController::class, 'destroy'])->name('ventes.destroy');
 
     Route::get('/statistiques', [Marchand\StatistiqueController::class, 'index'])->name('statistiques');
     Route::get('/fiche', [Marchand\FicheController::class, 'edit'])->name('fiche');
+    Route::get('/carte', [CarteMarchandController::class, 'mienne'])->name('carte');
     Route::put('/fiche', [Marchand\FicheController::class, 'update'])->name('fiche.update');
 });
 
@@ -104,6 +119,7 @@ Route::middleware(['auth', 'role:agent,direction'])->prefix('agent')->name('agen
     Route::get('/marchands/{marchand}/modifier', [AgentMarchandController::class, 'edit'])->name('marchands.edit');
     Route::put('/marchands/{marchand}', [AgentMarchandController::class, 'update'])->name('marchands.update');
     Route::get('/marchands/{marchand}/identifiants', [AgentMarchandController::class, 'identifiants'])->name('identifiants');
+    Route::get('/marchands/{marchand}/carte', [CarteMarchandController::class, 'show'])->name('carte');
     Route::get('/marchands/{marchand}/marchandises', [AgentMarchandiseController::class, 'index'])->name('marchandises.index');
     Route::post('/marchands/{marchand}/marchandises', [AgentMarchandiseController::class, 'store'])->name('marchandises.store');
     Route::delete('/marchands/{marchand}/marchandises/{marchandise}', [AgentMarchandiseController::class, 'destroy'])->name('marchandises.destroy');
@@ -150,4 +166,28 @@ Route::middleware(['auth', 'role:direction'])->prefix('direction')->name('direct
     Route::get('/exports/ventes', [Direction\ExportController::class, 'ventes'])->name('exports.ventes');
 
     Route::get('/journal', [Direction\JournalController::class, 'index'])->name('journal');
+
+    // Lot 2 : assistant budget, synonymes, signalements et SMS.
+    Route::get('/plats', [Direction\PlatController::class, 'index'])->name('plats.index');
+    Route::get('/plats/nouveau', [Direction\PlatController::class, 'create'])->name('plats.create');
+    Route::post('/plats', [Direction\PlatController::class, 'store'])->name('plats.store');
+    Route::get('/plats/{plat}', [Direction\PlatController::class, 'edit'])->name('plats.edit');
+    Route::put('/plats/{plat}', [Direction\PlatController::class, 'update'])->name('plats.update');
+    Route::post('/plats/{plat}/basculer', [Direction\PlatController::class, 'basculer'])->name('plats.basculer');
+    Route::delete('/plats/{plat}', [Direction\PlatController::class, 'destroy'])->name('plats.destroy');
+
+    Route::get('/synonymes', [Direction\SynonymeController::class, 'index'])->name('synonymes.index');
+    Route::post('/synonymes', [Direction\SynonymeController::class, 'store'])->name('synonymes.store');
+    Route::put('/synonymes/{synonyme}', [Direction\SynonymeController::class, 'update'])->name('synonymes.update');
+    Route::post('/synonymes/{synonyme}/basculer', [Direction\SynonymeController::class, 'basculer'])->name('synonymes.basculer');
+    Route::delete('/synonymes/{synonyme}', [Direction\SynonymeController::class, 'destroy'])->name('synonymes.destroy');
+
+    Route::get('/signalements', [Direction\SignalementController::class, 'index'])->name('signalements.index');
+    Route::post('/signalements/{signalement}/bloquer', [Direction\SignalementController::class, 'bloquer'])->name('signalements.bloquer');
+    Route::post('/signalements/{signalement}/classer', [Direction\SignalementController::class, 'classer'])->name('signalements.classer');
+    Route::post('/numeros-bloques', [Direction\SignalementController::class, 'bloquerDirect'])->name('numeros.bloquer');
+    Route::delete('/numeros-bloques/{numero}', [Direction\SignalementController::class, 'debloquer'])->name('numeros.debloquer');
+
+    Route::get('/sms', [Direction\SmsController::class, 'index'])->name('sms.index');
+    Route::post('/sms/test', [Direction\SmsController::class, 'test'])->middleware('throttle:10,1')->name('sms.test');
 });

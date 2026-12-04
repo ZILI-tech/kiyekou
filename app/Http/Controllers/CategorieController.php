@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\FamilleType;
 use App\Enums\Installation;
 use App\Models\Categorie;
-use App\Models\Marche;
 use App\Models\Marchand;
 use App\Models\Marchandise;
+use App\Models\Marche;
 use App\Models\Secteur;
 use App\Models\TypeCommerce;
 use App\Models\Zone;
@@ -44,6 +44,9 @@ class CategorieController extends Controller
         if ($request->filled('zone')) {
             $requete->where('zone_id', $request->integer('zone'));
         }
+        if ($request->boolean('present')) {
+            $requete->presentsAujourdhui();
+        }
 
         $marchands = $requete->orderBy('nom_commercial')->get();
 
@@ -55,6 +58,7 @@ class CategorieController extends Controller
 
         $marchandises = Marchandise::enVente()
             ->whereIn('categorie_id', $ids)
+            ->when($request->boolean('present'), fn (Builder $q) => $q->whereHas('marchand', fn (Builder $m) => $m->presentsAujourdhui()))
             ->with(['marchand.zone', 'unite'])
             ->orderBy('prix')
             ->limit(12)

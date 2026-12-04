@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Marchand;
 
 use App\Http\Controllers\Controller;
 use App\Models\Commande;
+use App\Models\Panier;
 use App\Support\CodeCommande;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,14 @@ class ScannerController extends Controller
         $request->validate(['code' => ['required', 'string', 'max:300']], ['code.required' => 'Saisissez le code de la commande.']);
         $code = CodeCommande::extraire($request->input('code'));
         $commande = $code ? Commande::where('code', $code)->first() : null;
+
+        // QR code d'un panier : on ouvre la commande de ce marchand dans le panier (RG-07, RG-09).
+        if (! $commande && $code && ($panier = Panier::where('code', $code)->first())) {
+            $commande = $panier->commandes()->where('marchand_id', $request->user()->marchand->id)->first();
+            if (! $commande) {
+                return back()->withInput()->withErrors(['code' => "Le panier {$code} ne contient pas de commande chez vous."]);
+            }
+        }
 
         if (! $commande) {
             return back()->withInput()->withErrors(['code' => 'Aucune commande ne porte ce code.']);

@@ -5,7 +5,7 @@
         <input type="hidden" name="lng" value="{{ $lng }}">
         <input type="hidden" name="tri" value="{{ $tri }}">
 
-        <details class="surface p-4" @if (request()->hasAny(['categorie', 'zone', 'installation', 'vente', 'ppn'])) open @endif>
+        <details class="surface p-4" @if (request()->hasAny(['categorie', 'zone', 'installation', 'vente', 'ppn', 'present'])) open @endif>
             <summary class="cursor-pointer font-semibold">Affiner la recherche</summary>
             <div class="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
@@ -40,6 +40,10 @@
                     <input type="checkbox" name="ppn" value="1" @checked(request()->boolean('ppn'))>
                     Seulement les produits de première nécessité
                 </label>
+                <label class="case sm:col-span-2">
+                    <input type="checkbox" name="present" value="1" @checked(request()->boolean('present'))>
+                    Seulement les marchands présents aujourd'hui
+                </label>
                 <div class="sm:col-span-2"><button class="btn btn-primaire">Appliquer</button></div>
             </div>
         </details>
@@ -48,6 +52,16 @@
     @if (! $actif)
         <h1 class="text-2xl font-bold">Que cherchez-vous ?</h1>
         <p class="mt-1 text-cendre">Tapez un produit dans la barre en haut : riz, tomate, pagne, ciment… Vous verrez qui le vend, à quel prix et où.</p>
+        @if ($frequentes->isNotEmpty())
+            <section class="mt-6" aria-labelledby="titre-frequentes">
+                <h2 id="titre-frequentes" class="text-lg font-bold">Souvent cherchés au marché</h2>
+                <ul class="mt-2 flex flex-wrap gap-2">
+                    @foreach ($frequentes as $frequente)
+                        <li><a href="{{ route('recherche', ['q' => $frequente->libelle]) }}" class="puce">{{ $frequente->libelle }}</a></li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
     @else
         <div class="flex flex-wrap items-end justify-between gap-3">
             <div>

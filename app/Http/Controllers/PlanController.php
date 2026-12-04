@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Categorie;
-use App\Models\Marche;
 use App\Models\Marchand;
+use App\Models\Marche;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

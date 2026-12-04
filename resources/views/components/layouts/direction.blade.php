@@ -4,15 +4,21 @@
     $aValider = \App\Models\Marchand::where('statut', 'en_attente')->count()
         + \App\Models\Marchand::where('emplacement_a_valider', true)->where('statut', '!=', 'en_attente')->count();
     $nonLues = $user->unreadNotifications()->count();
+    $signalements = \App\Models\Signalement::where('statut', 'ouvert')->count();
+    $badges = ['validations' => $aValider, 'signalements' => $signalements];
     $menu = [
         ['tableau', route('direction.tableau'), 'Tableau de bord', 'tableau'],
         ['validations', route('direction.validations'), 'À valider', 'validations'],
         ['marchands', route('direction.marchands.index'), 'Marchands', 'boutique'],
         ['recensement', route('agent.marchands.create'), 'Inscrire un marchand', 'recensement'],
         ['carte', route('direction.carte'), 'Carte', 'carte'],
+        ['signalements', route('direction.signalements.index'), 'Signalements', 'drapeau'],
         ['listes', route('direction.listes.index', 'categories'), 'Listes de classement', 'liste'],
+        ['plats', route('direction.plats.index'), 'Fiches plats', 'budget'],
+        ['synonymes', route('direction.synonymes.index'), 'Synonymes', 'chercher'],
         ['comptes', route('direction.comptes.index'), 'Comptes et agents', 'comptes'],
         ['parametres', route('direction.parametres'), 'Paramètres du marché', 'reglages'],
+        ['sms', route('direction.sms.index'), 'SMS', 'sms'],
         ['exports', route('direction.exports'), 'Exports', 'export'],
         ['journal', route('direction.journal'), 'Journal', 'journal'],
     ];
@@ -43,15 +49,15 @@
             <p class="mt-1 text-sm text-white/70">{{ \App\Models\Marche::courant()->nom }}</p>
         </div>
         <nav class="flex-1 px-3" aria-label="Espace direction">
-            <ul class="grid gap-0.5">
+            <ul class="grid gap-px">
                 @foreach ($menu as [$cle, $url, $libelle, $icone])
                     <li>
                         <a href="{{ $url }}" @if ($actif === $cle) aria-current="page" @endif
-                            @class(['flex items-center gap-3 rounded-xl px-3 py-2.5 font-medium', 'bg-white text-teinture' => $actif === $cle, 'text-white/85 hover:bg-white/10' => $actif !== $cle])>
+                            @class(['flex items-center gap-3 rounded-xl px-3 py-2 font-medium', 'bg-white text-teinture' => $actif === $cle, 'text-white/85 hover:bg-white/10' => $actif !== $cle])>
                             <x-icone :nom="$icone" :taille="20" />
                             <span class="flex-1">{{ $libelle }}</span>
-                            @if ($cle === 'validations' && $aValider > 0)
-                                <span class="rounded-full bg-mais px-2 text-sm font-bold text-encre">{{ $aValider }}</span>
+                            @if (($badges[$cle] ?? 0) > 0)
+                                <span class="rounded-full bg-mais px-2 text-sm font-bold text-encre">{{ $badges[$cle] }}</span>
                             @endif
                         </a>
                     </li>

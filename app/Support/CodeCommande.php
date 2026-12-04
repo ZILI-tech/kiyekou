@@ -3,9 +3,12 @@
 namespace App\Support;
 
 use App\Models\Commande;
+use App\Models\Panier;
 
 /**
  * Codes de commande « KYK- » + 6 caractères tirés au hasard, sans 0, O, 1 ni I (RG-08).
+ * Les paniers prennent leurs codes dans le même ensemble : un code désigne soit une commande,
+ * soit un panier.
  */
 class CodeCommande
 {
@@ -18,7 +21,7 @@ class CodeCommande
             for ($i = 0; $i < 6; $i++) {
                 $code .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
             }
-        } while (Commande::where('code', $code)->exists());
+        } while (Commande::where('code', $code)->exists() || Panier::where('code', $code)->exists());
 
         return $code;
     }

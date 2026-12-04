@@ -11,7 +11,7 @@
             <a href="{{ route('marchand.marchandises.create') }}" class="btn btn-mais mt-4">Ajouter ma première marchandise</a>
         </div>
     @else
-        <p class="mt-1 text-cendre">Changez les prix et les quantités ici, puis enregistrez en bas de la page.</p>
+        <p class="mt-1 text-cendre">Changez les prix et les quantités ici, puis enregistrez en bas de la page : vos prix sont alors confirmés pour {{ \App\Models\Marche::courant()->delai_prix_jours }} jours.</p>
 
         <form method="post" action="{{ route('marchand.marchandises.rapide') }}" class="pb-20">
             @csrf
@@ -26,6 +26,9 @@
                                     <p class="text-sm text-cendre">
                                         le {{ $m->unite->nom }}
                                         @unless ($m->visible) <span class="badge badge-cendre">Masquée</span> @endunless
+                                        @if ($m->visible && $m->prixAConfirmer()) <span class="badge badge-mais">Prix à confirmer</span> @endif
+                                        @if (! $m->disponible) <span class="badge badge-piment">Épuisée</span>
+                                        @elseif ($m->stockBas()) <span class="badge badge-piment">Stock bas</span> @endif
                                     </p>
                                 </div>
                                 <a href="{{ route('marchand.marchandises.edit', $m) }}" class="grid h-10 w-10 flex-none place-items-center rounded-full hover:bg-voile" aria-label="Modifier {{ $m->designation }}">
@@ -55,7 +58,7 @@
 
             <div class="fixed inset-x-0 bottom-[4.75rem] z-20 px-4">
                 <div class="mx-auto max-w-3xl">
-                    <button class="btn btn-primaire w-full shadow-lg">Enregistrer les prix et les stocks</button>
+                    <button class="btn btn-primaire w-full shadow-lg">Enregistrer et confirmer mes prix</button>
                 </div>
             </div>
         </form>

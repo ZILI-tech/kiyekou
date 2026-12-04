@@ -55,12 +55,21 @@
         <div>
             <h1 class="font-titre text-3xl font-extrabold tracking-wide">{{ $commande->code }}</h1>
             <p class="text-cendre">Reçue {{ $commande->created_at->diffForHumans() }}</p>
-            @if ($ouverte && $commande->limite_retrait)
+            @if ($commande->expireBientot())
+                <p class="text-sm font-semibold text-piment">Expire bientôt : à retirer avant le {{ $commande->limite_retrait->translatedFormat('j F à H\hi') }}</p>
+            @elseif ($ouverte && $commande->limite_retrait)
                 <p class="text-sm text-cendre">À retirer avant le {{ $commande->limite_retrait->translatedFormat('j F à H\hi') }}</p>
             @endif
         </div>
         <span class="badge {{ $statut->ton() }} text-sm">{{ $statut->libelle() }}</span>
     </div>
+
+    @if ($commande->panier)
+        <p class="mt-3 flex gap-2 rounded-xl bg-voile px-4 py-3 text-[0.95rem]">
+            <x-icone nom="panier" :taille="20" class="mt-0.5" />
+            <span>Commande d'un panier : le client achète aussi chez d'autres marchands et présente le QR code du panier <strong>{{ $commande->panier->code }}</strong>. Le scanner vous ouvre directement cette commande.</span>
+        </p>
+    @endif
 
     <section class="surface mt-4 p-4" aria-labelledby="titre-client">
         <h2 id="titre-client" class="text-sm font-semibold text-cendre">Client</h2>
@@ -166,7 +175,33 @@
                 <button class="btn btn-piment">Annuler la commande</button>
             </form>
         </details>
-    @else
+    @endif
+
+    @unless ($masquees)
+        @php($signalement = \App\Models\Signalement::where('commande_id', $commande->id)->first())
+        @if ($signalement)
+            <p class="mt-4 text-sm text-cendre">Vous avez signalé ce client à la direction le {{ $signalement->created_at->translatedFormat('j F') }} : {{ mb_strtolower($signalement->libelleMotif()) }} ({{ mb_strtolower($signalement->libelleStatut()) }}).</p>
+        @else
+            <details class="mt-4 rounded-2xl bg-white p-4" @if ($errors->has('motif_signalement')) open @endif>
+                <summary class="cursor-pointer font-semibold">Signaler ce client à la direction</summary>
+                <form method="post" action="{{ route('marchand.commandes.signaler', $commande->code) }}" class="mt-3 grid gap-3">
+                    @csrf
+                    <fieldset class="grid gap-2">
+                        <legend class="etiquette">Motif</legend>
+                        @foreach (\App\Models\Signalement::MOTIFS as $cle => $libelle)
+                            <label class="case"><input type="radio" name="motif_signalement" value="{{ $cle }}" @checked(old('motif_signalement') === $cle)> {{ $libelle }}</label>
+                        @endforeach
+                        @error('motif_signalement')<p class="erreur">{{ $message }}</p>@enderror
+                    </fieldset>
+                    <x-champ nom="details" libelle="Ce qui s'est passé" type="textarea" maxlength="500" rows="2" />
+                    <button class="btn btn-contour"><x-icone nom="drapeau" :taille="18" /> Envoyer le signalement</button>
+                    <p class="text-sm text-cendre">La direction peut bloquer ce numéro : il ne pourra plus commander sur KIYèKOU.</p>
+                </form>
+            </details>
+        @endif
+    @endunless
+
+    @unless ($ouverte)
         <section class="mt-6 rounded-2xl bg-white p-4 text-[0.95rem]">
             <h2 class="font-semibold">Historique</h2>
             <ul class="mt-1 text-cendre">
@@ -178,5 +213,5 @@
                 @if ($commande->expiree_le)<li>Expirée le {{ $commande->expiree_le->translatedFormat('j F à H\hi') }}</li>@endif
             </ul>
         </section>
-    @endif
+    @endunless
 </x-layouts.marchand>

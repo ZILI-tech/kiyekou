@@ -19,11 +19,39 @@
         <form action="{{ route('recherche') }}" method="get" role="search" class="mt-6">
             <label for="recherche-accueil" class="mb-2 block font-titre text-xl font-semibold">Que cherchez-vous au marché ?</label>
             <div class="flex gap-2">
-                <input id="recherche-accueil" name="q" type="search" class="champ border-transparent" placeholder="Riz, tomate, pagne, ciment…" autocomplete="off" enterkeyhint="search">
+                <x-saisie-recherche id="recherche-accueil" class="border-transparent" />
                 <button class="btn btn-mais px-5" type="submit">Chercher</button>
             </div>
         </form>
     </section>
+
+    {{-- Troisième porte de l'accueil : l'assistant budget (section 9 du cahier des charges). --}}
+    @if ($plats->isNotEmpty())
+        <section class="mb-8 rounded-2xl bg-mais-pale p-5" aria-labelledby="titre-budget">
+            <h2 id="titre-budget" class="text-xl font-bold">Préparer un repas avec mon budget</h2>
+            <p class="text-[0.95rem]">Dites combien vous voulez dépenser : KIYèKOU compose le panier aux meilleurs prix du marché.</p>
+            <form method="get" action="{{ route('assistant') }}" class="mt-4 grid gap-4">
+                <div class="flex items-center gap-2">
+                    <label for="budget-accueil" class="sr-only">Mon budget en francs CFA</label>
+                    <input id="budget-accueil" name="budget" type="text" inputmode="numeric" autocomplete="off" placeholder="1000"
+                        class="champ prix h-14 max-w-[10rem] border-transparent text-[1.6rem]">
+                    <span class="prix text-[1.6rem]" aria-hidden="true">F</span>
+                </div>
+                <fieldset>
+                    <legend class="sr-only">Pour préparer</legend>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($plats as $p)
+                            <label class="puce cursor-pointer bg-white has-[:checked]:bg-teinture has-[:checked]:text-white has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-teinture">
+                                <input type="radio" name="plat" value="{{ $p->slug }}" class="sr-only" @checked($loop->first)>
+                                <span aria-hidden="true">{{ $p->pictogramme }}</span> {{ $p->nom }}
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
+                <div><button class="btn btn-primaire w-full sm:w-auto"><x-icone nom="budget" /> Composer mon panier</button></div>
+            </form>
+        </section>
+    @endif
 
     @if ($premieresNecessites->isNotEmpty())
         <section class="mb-8" aria-labelledby="titre-ppn">

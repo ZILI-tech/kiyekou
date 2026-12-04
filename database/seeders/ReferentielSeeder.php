@@ -12,8 +12,9 @@ use App\Models\Zone;
 use Illuminate\Database\Seeder;
 
 /**
- * Listes de départ proposées dans le cahier des charges (section 3),
- * à compléter ou modifier par la direction dans « Listes de classement ».
+ * Listes de départ proposées dans le cahier des charges (section 3), fiches plats et
+ * synonymes, à compléter ou modifier par la direction. Peut être relancé sans risque :
+ * les valeurs déjà présentes ne sont ni dupliquées ni modifiées.
  */
 class ReferentielSeeder extends Seeder
 {
@@ -93,5 +94,8 @@ class ReferentielSeeder extends Seeder
         ] as $i => [$nom, $abreviation]) {
             Unite::firstOrCreate(['nom' => $nom], ['abreviation' => $abreviation, 'ordre' => $i + 1]);
         }
+
+        // Lot 2 : fiches plats de l'assistant budget et dictionnaire de synonymes.
+        $this->call([PlatSeeder::class, SynonymeSeeder::class]);
     }
 }

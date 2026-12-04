@@ -7,13 +7,18 @@
         </div>
     </div>
 
-    @if ($categorie->enfants->isNotEmpty())
-        <ul class="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
-            @foreach ($categorie->enfants as $enfant)
-                <li><a href="{{ route('categories.show', $enfant) }}" class="puce">{{ $enfant->nom }}</a></li>
-            @endforeach
-        </ul>
-    @endif
+    <ul class="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
+        @php($present = request()->boolean('present'))
+        <li>
+            <a href="{{ request()->fullUrlWithQuery(['present' => $present ? null : 1]) }}" aria-pressed="{{ $present ? 'true' : 'false' }}"
+                @class(['puce', 'bg-feuille text-white' => $present])>
+                <span @class(['h-2 w-2 rounded-full', 'bg-white' => $present, 'bg-feuille' => ! $present]) aria-hidden="true"></span>Présents aujourd'hui
+            </a>
+        </li>
+        @foreach ($categorie->enfants as $enfant)
+            <li><a href="{{ route('categories.show', $enfant) }}" class="puce">{{ $enfant->nom }}</a></li>
+        @endforeach
+    </ul>
 
     <details class="surface mt-4 p-4" @if (request()->hasAny(['secteur', 'type', 'zone'])) open @endif>
         <summary class="cursor-pointer font-semibold">Filtrer par secteur, type ou zone</summary>

@@ -64,8 +64,13 @@
             @endif
         @endif
 
-        @if ($commande->estOuverte() && $commande->limite_retrait)
+        @if ($commande->expireBientot())
+            <p class="mt-1 font-semibold text-piment">Bientôt expirée : à retirer avant le {{ $commande->limite_retrait->translatedFormat('l j F à H\hi') }}.</p>
+        @elseif ($commande->estOuverte() && $commande->limite_retrait)
             <p class="mt-1 text-cendre">À retirer avant le {{ $commande->limite_retrait->translatedFormat('l j F à H\hi') }}.</p>
+        @endif
+        @if ($commande->panier)
+            <p class="mt-3 rounded-xl bg-voile px-4 py-3">Cette commande fait partie du panier <a class="lien" href="{{ route('commande.suivi', $commande->panier->code) }}">{{ $commande->panier->code }}</a> : un seul QR code pour tous vos marchands.</p>
         @endif
     </div>
 

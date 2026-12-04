@@ -12,9 +12,11 @@
     $liens = [
         ['accueil', route('accueil'), 'Accueil', 'accueil'],
         ['categories', route('categories.index'), 'Catégories', 'categories'],
+        ['budget', route('assistant'), 'Budget', 'budget'],
         ['plan', route('plan'), 'Plan', 'plan'],
         ['compte', $monEspace, $user ? 'Mon espace' : 'Connexion', 'compte'],
     ];
+    $articlesPanier = \App\Support\PanierSession::nombre();
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
@@ -50,13 +52,18 @@
                 @endforeach
             </nav>
             <a href="{{ route('suivi') }}" class="ml-auto flex-none rounded-lg px-2 py-2 text-sm font-semibold text-teinture md:ml-0">Suivre ma commande</a>
+            @if ($articlesPanier > 0)
+                <a href="{{ route('panier') }}" class="relative grid h-11 w-11 flex-none place-items-center rounded-full text-teinture hover:bg-voile" aria-label="Mon panier : {{ $articlesPanier }} article{{ $articlesPanier > 1 ? 's' : '' }}">
+                    <x-icone nom="panier" />
+                    <span class="absolute right-0.5 top-0.5 min-w-5 rounded-full bg-mais px-1 text-center text-xs font-bold leading-5 text-encre" aria-hidden="true">{{ $articlesPanier }}</span>
+                </a>
+            @endif
         </div>
         @if ($recherche)
             <form action="{{ route('recherche') }}" method="get" role="search" class="mx-auto max-w-3xl px-4 pb-3">
                 <label for="recherche-entete" class="sr-only">Que cherchez-vous au marché ?</label>
                 <div class="flex gap-2">
-                    <input id="recherche-entete" name="q" type="search" value="{{ request()->routeIs('recherche') ? request('q') : '' }}"
-                        class="champ" placeholder="Riz, tomate, pagne, ciment…" autocomplete="off" enterkeyhint="search">
+                    <x-saisie-recherche id="recherche-entete" :valeur="request()->routeIs('recherche') ? request('q') : ''" />
                     <button class="btn btn-mais px-4" type="submit" aria-label="Chercher"><x-icone nom="chercher" /></button>
                 </div>
             </form>
@@ -75,13 +82,14 @@
             <p>Direction du marché : <a class="lien" href="tel:+{{ tel_international($marche->telephone_contact) }}">{{ tel($marche->telephone_contact) }}</a></p>
         @endif
         <p class="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+            <a class="lien" href="{{ route('assistant') }}">Composer un panier avec mon budget</a>
             <a class="lien" href="{{ route('inscription.marchand') }}">Je vends au marché : m'inscrire</a>
             <a class="lien" href="{{ route('suivi') }}">Suivre une commande</a>
         </p>
     </footer>
 
     <nav class="barre-nav fixed inset-x-0 bottom-0 z-30 border-t border-trait bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Navigation principale">
-        <div class="mx-auto grid max-w-3xl grid-cols-4">
+        <div class="mx-auto grid max-w-3xl grid-cols-5">
             @foreach ($liens as [$cle, $url, $libelle, $icone])
                 <a href="{{ $url }}" class="flex flex-col items-center gap-0.5 pb-2 pt-1.5 text-[0.78rem] font-medium text-cendre" @if ($actif === $cle) aria-current="page" @endif>
                     <span class="trait-actif mb-1 h-[3px] w-8 rounded-full"></span>

@@ -16,7 +16,7 @@ class Commande extends Model
         'code', 'marchand_id', 'client_id', 'client_nom', 'client_telephone', 'client_whatsapp',
         'client_quartier', 'heure_passage', 'note', 'statut', 'total_estime', 'total_final',
         'limite_retrait', 'acceptee_le', 'prete_le', 'livree_le', 'annulee_le', 'expiree_le',
-        'annulee_par', 'motif_annulation',
+        'annulee_par', 'motif_annulation', 'panier_id', 'alerte_expiration_le',
     ];
 
     protected function casts(): array
@@ -31,6 +31,7 @@ class Commande extends Model
             'livree_le' => 'datetime',
             'annulee_le' => 'datetime',
             'expiree_le' => 'datetime',
+            'alerte_expiration_le' => 'datetime',
         ];
     }
 
@@ -42,6 +43,11 @@ class Commande extends Model
     public function marchand(): BelongsTo
     {
         return $this->belongsTo(Marchand::class);
+    }
+
+    public function panier(): BelongsTo
+    {
+        return $this->belongsTo(Panier::class);
     }
 
     public function client(): BelongsTo
@@ -92,6 +98,16 @@ class Commande extends Model
     public function coordonneesMasquees(): bool
     {
         return $this->livree_le !== null && $this->livree_le->lt(now()->subDays(30));
+    }
+
+    /** Commande ouverte dont la limite de retrait approche (alerte et page de suivi). */
+    public function expireBientot(): bool
+    {
+        if (! $this->estOuverte() || ! $this->limite_retrait || $this->limite_retrait->isPast()) {
+            return false;
+        }
+
+        return $this->limite_retrait->lte(now()->addHours(Marche::courant()->alerte_expiration_heures));
     }
 
     public function expirerSiDepassee(): void

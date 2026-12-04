@@ -43,6 +43,246 @@ Alpine.data('commande', (config) => ({
     fcfa,
 }));
 
+/* « 2 bols », « 1 tas », « 1,5 kilogramme » : quantité et unité accordées, comme qte_unite() en PHP. */
+const qteUnite = (quantite, unite) => {
+    const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(quantite);
+    let texte = String(unite || '').trim();
+    if (quantite >= 2) {
+        texte = texte.replace(/^(\p{L}{3,})(?=\s|$)/u, (mot) => (/[sxz]$/u.test(mot) ? mot : mot + 's'));
+    }
+    return texte ? `${nombre} ${texte}` : nombre;
+};
+
+/*
+ * Assistant budget, formulaire : budget, plat ou produit, préférence de proximité.
+ * Avec « les plus proches », la position du téléphone est demandée avant l'envoi.
+ */
+Alpine.data('formulaireBudget', (etat) => ({
+    budget: etat.budget,
+    plat: etat.plat,
+    q: etat.q,
+    proche: etat.proche,
+    message: '',
+    envoyer(evenement) {
+        const formulaire = evenement.target;
+        if (!this.proche || this.$refs.lat.value || !navigator.geolocation || !window.isSecureContext) return;
+        evenement.preventDefault();
+        this.message = 'Recherche de votre position…';
+        const continuer = () => formulaire.submit();
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                this.$refs.lat.value = position.coords.latitude.toFixed(6);
+                this.$refs.lng.value = position.coords.longitude.toFixed(6);
+                continuer();
+            },
+            () => {
+                this.message = 'Position introuvable : le panier sera composé avec les moins chers.';
+                setTimeout(continuer, 900);
+            },
+            { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 },
+        );
+    },
+}));
+
+/*
+ * Assistant budget, panier proposé : retirer, changer la quantité ou le vendeur, avec le total
+ * et le reste du budget en direct (BUD-06). Les prix viennent du serveur.
+ */
+Alpine.data('assistant', (config) => ({
+    budget: config.budget,
+    lignes: config.lignes.map((l) => ({ ...l, ouvert: false })),
+    offre(l) {
+        return l.offres.find((o) => o.id === l.choisi) || l.offres[0];
+    },
+    montant(l) {
+        return Math.round(this.offre(l).prix * l.quantite);
+    },
+    get retenues() {
+        return this.lignes.filter((l) => l.retenue);
+    },
+    get retirees() {
+        return this.lignes.filter((l) => !l.retenue);
+    },
+    get total() {
+        return this.retenues.reduce((somme, l) => somme + this.montant(l), 0);
+    },
+    get reste() {
+        return this.budget - this.total;
+    },
+    get marchands() {
+        return new Set(this.retenues.map((l) => this.offre(l).marchand_id)).size;
+    },
+    /* Une marchandise choisie pour deux ingrédients n'est commandée qu'une fois, quantités additionnées. */
+    get articles() {
+        const parId = new Map();
+        for (const l of this.retenues) {
+            parId.set(l.choisi, Math.round(((parId.get(l.choisi) || 0) + l.quantite) * 100) / 100);
+        }
+        return [...parId].map(([id, quantite]) => ({ id, quantite }));
+    },
+    get suggestions() {
+        const liste = [];
+        for (const l of this.lignes) {
+            const o = this.offre(l);
+            const prix = Math.round(o.prix * (l.retenue ? l.pas : l.minimum));
+            if (prix > this.reste) continue;
+            liste.push({
+                l,
+                type: l.retenue ? 'plus' : 'ajout',
+                prix,
+                rang: (l.retenue ? 1 : 0),
+                texte: (l.retenue ? qteUnite(l.pas, o.unite) + ' de ' + l.libelle.toLowerCase() : l.libelle) + ', ' + fcfa(prix),
+            });
+        }
+        return liste.sort((a, b) => a.rang - b.rang || b.prix - a.prix).slice(0, 4);
+    },
+    plus(l) {
+        l.quantite = Math.round((l.quantite + l.pas) * 100) / 100;
+    },
+    moins(l) {
+        if (l.quantite - l.pas > 0.001) l.quantite = Math.round((l.quantite - l.pas) * 100) / 100;
+    },
+    choisir(l, id) {
+        const avant = this.offre(l);
+        l.choisi = id;
+        if (this.offre(l).unite !== avant.unite) l.quantite = l.minimum;
+        l.ouvert = false;
+    },
+    retirer(l) {
+        l.retenue = false;
+        l.ouvert = false;
+    },
+    remettre(l) {
+        l.retenue = true;
+        if (!(l.quantite > 0)) l.quantite = l.minimum;
+    },
+    appliquer(s) {
+        if (s.type === 'plus') this.plus(s.l);
+        else this.remettre(s.l);
+    },
+    qteUnite,
+    fcfa,
+}));
+
+/*
+ * Panier chez plusieurs marchands : quantités, articles retirés et totaux en direct.
+ * Les changements partent avec la commande ; le serveur recalcule tout aux prix du jour.
+ */
+Alpine.data('panier', (config) => ({
+    articles: config.articles,
+    libres: config.libres,
+    quantites: Object.fromEntries(config.articles.map((a) => [a.id, a.quantite])),
+    retirees: [],
+    quantite(id) {
+        return Math.max(0, Number(this.quantites[id]) || 0);
+    },
+    montant(id) {
+        const article = this.articles.find((a) => a.id === id);
+        return article ? Math.round(article.prix * this.quantite(id)) : 0;
+    },
+    sousTotal(marchand) {
+        return this.articles.filter((a) => a.marchand === marchand).reduce((somme, a) => somme + this.montant(a.id), 0);
+    },
+    actif(marchand) {
+        return (
+            this.articles.some((a) => a.marchand === marchand && this.quantite(a.id) > 0) ||
+            this.libres.some((cle) => cle.startsWith(marchand + ':') && !this.retirees.includes(cle))
+        );
+    },
+    get total() {
+        return this.articles.reduce((somme, a) => somme + this.montant(a.id), 0);
+    },
+    get marchands() {
+        const ids = new Set([...this.articles.map((a) => a.marchand), ...this.libres.map((cle) => Number(cle.split(':')[0]))]);
+        return [...ids].filter((id) => this.actif(id)).length;
+    },
+    get vide() {
+        return this.articles.every((a) => this.quantite(a.id) <= 0) && this.libres.every((cle) => this.retirees.includes(cle));
+    },
+    plus(id) {
+        this.quantites[id] = Math.round((this.quantite(id) + 1) * 100) / 100;
+    },
+    moins(id) {
+        this.quantites[id] = Math.max(0, Math.round((this.quantite(id) - 1) * 100) / 100);
+    },
+    fcfa,
+}));
+
+/*
+ * Fiche plat de la direction : lignes d'ingrédients à ajouter, retirer et ordonner,
+ * avec le total des parts du budget (BUD-02).
+ */
+let numeroLigne = 0;
+Alpine.data('fichePlat', (lignes, offres) => ({
+    lignes: lignes.map((l, i) => ({ ...l, cle: ++numeroLigne, offre: offres[i] || null, motInitial: l.mot_cle })),
+    get totalParts() {
+        return this.lignes.reduce((somme, l) => somme + (Number(l.part) || 0), 0);
+    },
+    ajouter() {
+        this.lignes.push({ libelle: '', mot_cle: '', essentiel: true, part: 5, quantite_min: 1, cle: ++numeroLigne, offre: null, motInitial: '' });
+        this.$nextTick(() => document.getElementById('ing-libelle-' + (this.lignes.length - 1))?.focus());
+    },
+    retirer(index) {
+        if (this.lignes.length > 1) this.lignes.splice(index, 1);
+    },
+    monter(index) {
+        if (index > 0) this.lignes.splice(index - 1, 2, this.lignes[index], this.lignes[index - 1]);
+    },
+    descendre(index) {
+        if (index < this.lignes.length - 1) this.lignes.splice(index, 2, this.lignes[index + 1], this.lignes[index]);
+    },
+    fcfa,
+}));
+
+/*
+ * Suggestions pendant la frappe dans la barre de recherche (REC-08).
+ * Flèches haut et bas pour choisir, Entrée pour ouvrir, Échap pour fermer.
+ */
+Alpine.data('suggestions', (url) => ({
+    ouvert: false,
+    liste: [],
+    titre: null,
+    actif: -1,
+    controleur: null,
+    async charger() {
+        const saisie = this.$refs.champ.value;
+        this.controleur?.abort();
+        this.controleur = new AbortController();
+        try {
+            const reponse = await fetch(`${url}?q=${encodeURIComponent(saisie)}`, {
+                headers: { Accept: 'application/json' },
+                signal: this.controleur.signal,
+            });
+            if (!reponse.ok) return;
+            const donnees = await reponse.json();
+            this.liste = donnees.suggestions || [];
+            this.titre = donnees.titre;
+            this.actif = -1;
+            this.ouvert = this.liste.length > 0 && document.activeElement === this.$refs.champ;
+        } catch {
+            // Requête remplacée par une frappe plus récente, ou connexion coupée.
+        }
+    },
+    bas() {
+        if (!this.ouvert) return this.charger();
+        this.actif = (this.actif + 1) % this.liste.length;
+    },
+    haut() {
+        if (!this.ouvert) return;
+        this.actif = this.actif <= 0 ? this.liste.length - 1 : this.actif - 1;
+    },
+    valider(evenement) {
+        if (this.ouvert && this.actif >= 0) {
+            evenement.preventDefault();
+            window.location.href = this.liste[this.actif].url;
+        }
+    },
+    fermer() {
+        this.ouvert = false;
+        this.actif = -1;
+    },
+}));
+
 /*
  * Formulaire en étapes (inscription d'un marchand) : chaque étape est vérifiée
  * avant de passer à la suivante ; le serveur vérifie tout à l'envoi.

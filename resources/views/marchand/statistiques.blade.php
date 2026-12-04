@@ -69,4 +69,46 @@
             <div class="flex justify-between"><dt>Ventes sur place</dt><dd class="prix">{{ fcfa($montantDirect) }}</dd></div>
         </dl>
     </section>
+    <section class="surface mt-5 p-4" aria-labelledby="titre-meilleures">
+        <h2 id="titre-meilleures" class="font-semibold">Les plus vendues, 30 derniers jours</h2>
+        @if ($meilleures->isEmpty())
+            <p class="mt-2 text-cendre">Pas encore de vente de vos marchandises sur cette période.</p>
+        @else
+            <table class="tableau mt-2">
+                <thead><tr><th scope="col">Marchandise</th><th scope="col" class="text-right">Quantité</th><th scope="col" class="text-right">Montant</th></tr></thead>
+                <tbody>
+                    @foreach ($meilleures as $ligne)
+                        <tr>
+                            <td>{{ $ligne->marchandise->designation }}</td>
+                            <td class="whitespace-nowrap text-right">{{ qte_unite($ligne->quantite, $ligne->marchandise->unite->nom) }}</td>
+                            <td class="text-right"><span class="prix">{{ fcfa($ligne->montant) }}</span></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </section>
+
+    <section class="surface mt-5 p-4" aria-labelledby="titre-visibilite">
+        <h2 id="titre-visibilite" class="font-semibold">Visibilité de votre vitrine</h2>
+        <p class="mt-1 text-sm text-cendre">Une vue : un client a ouvert votre vitrine. Une apparition : vous étiez dans les résultats d'une recherche.</p>
+        <dl class="mt-3 grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-fond p-3">
+                <dt class="text-sm text-cendre">Vues cette semaine</dt>
+                <dd><span class="font-titre text-2xl font-bold">{{ $visibilite['vues'] }}</span><span class="block text-xs text-cendre">{{ $visibilite['vues_avant'] }} la semaine dernière</span></dd>
+            </div>
+            <div class="rounded-xl bg-fond p-3">
+                <dt class="text-sm text-cendre">Apparitions cette semaine</dt>
+                <dd><span class="font-titre text-2xl font-bold">{{ $visibilite['apparitions'] }}</span><span class="block text-xs text-cendre">{{ $visibilite['apparitions_avant'] }} la semaine dernière</span></dd>
+            </div>
+        </dl>
+        <table class="tableau mt-3">
+            <thead><tr><th scope="col">Jour</th><th scope="col" class="text-right">Vues</th><th scope="col" class="text-right">Apparitions</th></tr></thead>
+            <tbody>
+                @foreach ($visites as $jour)
+                    <tr><td>{{ $jour['libelle'] }}</td><td class="text-right">{{ $jour['vues'] }}</td><td class="text-right">{{ $jour['apparitions'] }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+    </section>
 </x-layouts.marchand>

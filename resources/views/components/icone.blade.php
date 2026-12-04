@@ -39,6 +39,12 @@
     @case('modifier')<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>@break
     @case('poubelle')<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>@break
     @case('partager')<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/>@break
+    @case('budget')<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V17a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-3"/><path d="M4 7.5A2.5 2.5 0 0 0 6.5 10H19a1 1 0 0 1 1 1v4h-4a2 2 0 0 1 0-4h4"/>@break
+    @case('panier')<path d="M3.5 9h17l-1.6 9.2a2 2 0 0 1-2 1.8H7.1a2 2 0 0 1-2-1.8z"/><path d="m8.5 9 3.5-5.5L15.5 9"/><path d="M9.5 13v3.5M14.5 13v3.5"/>@break
+    @case('alerte')<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2h.01"/>@break
+    @case('imprimer')<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="1.5"/><path d="M7 14h10v6.5H7z"/>@break
+    @case('drapeau')<path d="M5 21V4"/><path d="M5 4.5h11l-2 4 2 4H5"/>@break
+    @case('sms')<rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M8 20.5l3.5-4M8 9.5h8M8 12.5h5"/>@break
     @case('points')<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>@break
     @default<circle cx="12" cy="12" r="8"/>
 @endswitch

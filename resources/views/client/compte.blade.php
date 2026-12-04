@@ -14,7 +14,10 @@
         <div class="mt-6 rounded-2xl bg-voile p-5">
             <p class="font-semibold">Vous n'avez pas encore passé de commande.</p>
             <p class="mt-1">Cherchez un produit, choisissez un marchand et commandez : vous retirerez avec un QR code.</p>
-            <a href="{{ route('categories.index') }}" class="btn btn-primaire mt-4">Parcourir les catégories</a>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <a href="{{ route('categories.index') }}" class="btn btn-primaire">Parcourir les catégories</a>
+                <a href="{{ route('assistant') }}" class="btn btn-contour"><x-icone nom="budget" /> Composer un panier avec mon budget</a>
+            </div>
         </div>
     @else
         <ul class="mt-5 grid gap-2">
@@ -24,6 +27,7 @@
                         <span class="min-w-0 flex-1">
                             <span class="block font-titre text-lg font-bold">{{ $commande->code }}</span>
                             <span class="block truncate text-sm text-cendre">{{ $commande->marchand?->nom_commercial }}, le {{ $commande->created_at->translatedFormat('j F à H\hi') }}</span>
+                            @if ($commande->panier)<span class="block text-sm text-cendre">Panier {{ $commande->panier->code }}</span>@endif
                         </span>
                         <span class="text-right">
                             <span class="badge {{ $commande->statut->ton() }}">{{ $commande->statut->libelle() }}</span>

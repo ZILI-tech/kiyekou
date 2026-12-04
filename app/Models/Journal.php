@@ -58,6 +58,12 @@ class Journal extends Model
             'liste' => 'Listes',
             'compte' => 'Comptes',
             'parametres' => 'Paramètres',
+            'plat' => 'Fiches plats',
+            'synonyme' => 'Synonymes',
+            'blocage' => 'Blocage',
+            'deblocage' => 'Déblocage',
+            'signalement' => 'Signalement',
+            'sms' => 'SMS',
             default => ucfirst($this->action),
         };
     }

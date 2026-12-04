@@ -56,10 +56,43 @@
         </form>
     </section>
 
+    @php
+        $raccourcis = [
+            "Aujourd'hui" => [now()->toDateString(), now()->toDateString()],
+            '7 jours' => [now()->subDays(6)->toDateString(), now()->toDateString()],
+            'Ce mois' => [now()->startOfMonth()->toDateString(), now()->toDateString()],
+            'Mois dernier' => [now()->subMonthNoOverflow()->startOfMonth()->toDateString(), now()->subMonthNoOverflow()->endOfMonth()->toDateString()],
+        ];
+        $periode = [$du->toDateString(), $au->toDateString()];
+    @endphp
     <section class="mt-6" aria-labelledby="titre-historique">
-        <h2 id="titre-historique" class="text-lg font-bold">Dernières ventes</h2>
+        <h2 id="titre-historique" class="text-lg font-bold">Historique des ventes</h2>
+        <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="Périodes">
+            @foreach ($raccourcis as $libelle => [$debut, $fin])
+                <a href="{{ route('marchand.ventes.index', ['du' => $debut, 'au' => $fin]) }}" @class(['puce', 'bg-teinture text-white' => $periode === [$debut, $fin]])>{{ $libelle }}</a>
+            @endforeach
+        </div>
+        <form method="get" class="mt-3 grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <div>
+                <label for="du" class="etiquette text-sm">Du</label>
+                <input id="du" name="du" type="date" value="{{ $du->toDateString() }}" class="champ px-3">
+            </div>
+            <div>
+                <label for="au" class="etiquette text-sm">Au</label>
+                <input id="au" name="au" type="date" value="{{ $au->toDateString() }}" class="champ px-3">
+            </div>
+            <button class="btn btn-contour col-span-2 sm:col-span-1">Voir cette période</button>
+        </form>
+
+        <div class="surface mt-3 p-4">
+            <p class="text-sm text-cendre">Du {{ $du->translatedFormat('j F') }} au {{ $au->translatedFormat('j F Y') }}</p>
+            <p class="prix text-[2rem] leading-tight">{{ fcfa($totaux['montant']) }}</p>
+            <p class="text-sm text-cendre">{{ $totaux['nombre'] }} vente{{ $totaux['nombre'] > 1 ? 's' : '' }} : {{ fcfa($totaux['commandes']) }} par commande, {{ fcfa($totaux['directes']) }} sur place</p>
+            <a href="{{ route('marchand.ventes.export', ['du' => $du->toDateString(), 'au' => $au->toDateString()]) }}" class="btn btn-contour btn-sm mt-3"><x-icone nom="export" :taille="18" /> Télécharger pour Excel</a>
+        </div>
+
         @if ($ventes->isEmpty())
-            <p class="mt-2 rounded-2xl bg-white p-4 text-cendre">Aucune vente enregistrée pour l'instant.</p>
+            <p class="mt-3 rounded-2xl bg-white p-4 text-cendre">Aucune vente sur cette période.</p>
         @else
             <ul class="surface mt-2 divide-y divide-trait">
                 @foreach ($ventes as $vente)

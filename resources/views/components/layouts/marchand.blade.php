@@ -114,6 +114,7 @@
                     <li><a href="{{ route('marchand.ventes.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium hover:bg-voile"><x-icone nom="ventes" /> Mes ventes</a></li>
                     <li><a href="{{ route('marchand.statistiques') }}" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium hover:bg-voile"><x-icone nom="statistiques" /> Statistiques</a></li>
                     <li><a href="{{ route('marchand.fiche') }}" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium hover:bg-voile"><x-icone nom="boutique" /> Ma fiche et mon emplacement</a></li>
+                    <li><a href="{{ route('marchand.carte') }}" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium hover:bg-voile"><x-icone nom="imprimer" /> Ma carte à afficher, avec QR code</a></li>
                     <li><a href="{{ route('vitrine', $marchand) }}" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium hover:bg-voile"><x-icone nom="marchandises" /> Voir ma vitrine comme un client</a></li>
                     <li><a href="{{ route('notifications') }}" class="flex items-center gap-3 rounded-xl px-3 py-3 font-medium hover:bg-voile"><x-icone nom="cloche" /> Notifications</a></li>
                     <li>

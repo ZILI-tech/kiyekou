@@ -2,16 +2,15 @@
 
 namespace Database\Seeders;
 
-use App\Enums\FamilleType;
 use App\Enums\Installation;
 use App\Enums\Role;
 use App\Enums\Sexe;
 use App\Enums\StatutMarchand;
 use App\Models\Categorie;
 use App\Models\Journal;
-use App\Models\Marche;
 use App\Models\Marchand;
 use App\Models\Marchandise;
+use App\Models\Marche;
 use App\Models\Secteur;
 use App\Models\TypeCommerce;
 use App\Models\Unite;
@@ -148,6 +147,7 @@ class MarchandDemoSeeder extends Seeder
                     ['Concentré de tomate', 'Alimentaire (épicerie)', 'sachet', 100, 80, false],
                     ["Cube d'assaisonnement", 'Alimentaire (épicerie)', 'pièce', 25, 200, false],
                     ['Lait en poudre', 'Alimentaire (épicerie)', 'sachet', 100, 40, false],
+                    ['Spaghetti', 'Alimentaire (épicerie)', 'sachet', 350, 30, false],
                     ['Savon de ménage', 'Hygiène et beauté', 'pièce', 150, 50, true],
                 ],
             ],
@@ -157,7 +157,7 @@ class MarchandDemoSeeder extends Seeder
                 'position' => [-0.00058, 0.00052], 'secteurs' => ['Tertiaire'], 'ventes' => ['Détail', 'Demi-gros'], 'formalite' => 'Semi-formel',
                 'categories' => ['Produits animaux'], 'statut' => $actif,
                 'marchandises' => [
-                    ['Poisson fumé (chinchard)', 'Produits animaux', 'pièce', 200, null, false],
+                    ['Poisson fumé (chinchard)', 'Produits animaux', 'pièce', 100, null, false],
                     ['Poisson frais (capitaine)', 'Produits animaux', 'kilogramme', 2500, null, false],
                     ['Crevettes séchées', 'Produits animaux', 'tas', 500, null, false],
                     ['Hareng saur', 'Produits animaux', 'pièce', 100, null, false],
@@ -231,6 +231,7 @@ class MarchandDemoSeeder extends Seeder
                     ['Tapioca', 'Produits transformés', 'bol', 400, null, false],
                     ['Beurre de karité', 'Produits transformés', 'boîte', 500, null, false],
                     ['Huile rouge (palme)', 'Produits transformés', 'litre', 1200, null, true],
+                    ['Huile rouge (palme)', 'Produits transformés', 'sachet', 200, null, true],
                     ['Farine de manioc', 'Produits transformés', 'bol', 300, null, false],
                 ],
             ],

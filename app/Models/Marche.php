@@ -4,13 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Marche extends Model
 {
     protected $fillable = [
         'nom', 'ville', 'presentation', 'photo', 'jours_ouverture', 'horaires',
         'latitude', 'longitude', 'zoom', 'telephone_contact', 'email_contact',
-        'delai_expiration_heures', 'max_commandes_ouvertes',
+        'delai_expiration_heures', 'max_commandes_ouvertes', 'delai_prix_jours', 'alerte_expiration_heures',
+        'sms_evenements',
     ];
 
     protected function casts(): array
@@ -21,6 +23,9 @@ class Marche extends Model
             'zoom' => 'integer',
             'delai_expiration_heures' => 'integer',
             'max_commandes_ouvertes' => 'integer',
+            'delai_prix_jours' => 'integer',
+            'alerte_expiration_heures' => 'integer',
+            'sms_evenements' => 'array',
         ];
     }
 
@@ -42,6 +47,18 @@ class Marche extends Model
         app()->instance('marche.courant', $marche);
 
         return $marche;
+    }
+
+    /** Un SMS part-il pour cet événement ? Sans choix enregistré, tous les événements sont actifs. */
+    public function smsPour(string $evenement): bool
+    {
+        return $this->sms_evenements === null || in_array($evenement, $this->sms_evenements, true);
+    }
+
+    /** Date avant laquelle un prix inchangé est « à confirmer » (RG-19). */
+    public function limitePrixAJour(): Carbon
+    {
+        return now()->subDays(max(1, (int) ($this->delai_prix_jours ?? 14)));
     }
 
     public function zones(): HasMany

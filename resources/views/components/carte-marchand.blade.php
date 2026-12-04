@@ -12,6 +12,7 @@
         @if ($marchand->repere)
             <span class="block truncate text-sm text-cendre">{{ $marchand->repere }}</span>
         @endif
+        <x-presence :marchand="$marchand" class="mt-0.5 text-sm" />
     </span>
     @isset($marchand->marchandises_count)
         <span class="flex-none text-right text-sm text-cendre">

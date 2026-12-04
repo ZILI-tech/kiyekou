@@ -6,7 +6,10 @@ use App\Enums\StatutMarchand;
 use App\Http\Controllers\Controller;
 use App\Models\Journal;
 use App\Models\Marchand;
+use App\Services\Doublons;
 use App\Services\MarchandFormulaire;
+use App\Services\MessagesSms;
+use App\Services\Sms;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -47,6 +50,21 @@ class MarchandController extends Controller
         $donnees = $request->validate(MarchandFormulaire::regles(), MarchandFormulaire::messages());
         MarchandFormulaire::verifierRepere($donnees);
 
+        // INS-08 : une fiche qui ressemble à un marchand déjà inscrit dans la zone est montrée avant d'enregistrer.
+        if (! $request->boolean('doublon_verifie')) {
+            $doublons = Doublons::pour($donnees);
+            if ($doublons->isNotEmpty()) {
+                return back()->withInput()->with('doublons', $doublons->map(fn (Marchand $m) => [
+                    'id' => $m->id,
+                    'nom_commercial' => $m->nom_commercial,
+                    'personne' => $m->user->nom_complet,
+                    'telephone' => tel($m->user->telephone),
+                    'emplacement' => $m->emplacement(),
+                    'statut' => $m->statut->libelle(),
+                ])->all());
+            }
+        }
+
         $code = MarchandFormulaire::codeAleatoire();
         $marchand = MarchandFormulaire::enregistrer($donnees, $request, null, [
             'statut' => StatutMarchand::Actif,
@@ -56,8 +74,10 @@ class MarchandController extends Controller
         ], $code);
 
         Journal::ecrire('creation', $marchand, 'Inscription sur place de « '.$marchand->nom_commercial.' »');
+        // Lot 2 : les identifiants partent aussi par SMS (parcours 1, INS-10).
+        $sms = Sms::envoyer($marchand->user->telephone, MessagesSms::identifiants($marchand->load('user'), $code), 'identifiants', secret: $code);
 
-        return redirect()->route('agent.identifiants', $marchand)->with('code_secret', $code);
+        return redirect()->route('agent.identifiants', $marchand)->with('code_secret', $code)->with('sms_identifiants', $sms?->statut);
     }
 
     /** Fiche à remettre au marchand : son numéro et son code secret, montré une seule fois. */

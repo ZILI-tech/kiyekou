@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Marchand;
 use App\Http\Controllers\Controller;
 use App\Models\Marchandise;
 use App\Models\Vente;
+use App\Support\Csv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Ventes directes : la plupart des ventes se font sur place, sans commande (MAR-03). */
 class VenteController extends Controller
@@ -17,12 +21,60 @@ class VenteController extends Controller
     public function index(Request $request): View
     {
         $marchand = $request->user()->marchand;
+        [$du, $au] = $this->periode($request);
+        $requete = Vente::where('marchand_id', $marchand->id)->whereBetween('vendu_le', [$du, $au]);
+        $parOrigine = (clone $requete)->selectRaw('origine, count(*) as nombre, sum(montant) as montant')->groupBy('origine')->get()->keyBy('origine');
 
         return view('marchand.ventes', [
             'marchand' => $marchand,
-            'ventes' => Vente::where('marchand_id', $marchand->id)->with(['lignes', 'commande'])->latest('vendu_le')->paginate(30),
+            'ventes' => (clone $requete)->with(['lignes', 'commande'])->latest('vendu_le')->paginate(30)->withQueryString(),
             'marchandises' => $marchand->marchandises()->with('unite')->orderBy('designation')->get(),
+            'du' => $du,
+            'au' => $au,
+            'totaux' => [
+                'montant' => (int) $parOrigine->sum('montant'),
+                'nombre' => (int) $parOrigine->sum('nombre'),
+                'commandes' => (int) ($parOrigine[Vente::COMMANDE]->montant ?? 0),
+                'directes' => (int) ($parOrigine[Vente::DIRECTE]->montant ?? 0),
+            ],
         ]);
+    }
+
+    /** Historique des ventes de la période en CSV, pour Excel (MAR-08). */
+    public function export(Request $request): StreamedResponse
+    {
+        $marchand = $request->user()->marchand;
+        [$du, $au] = $this->periode($request);
+        $ventes = Vente::where('marchand_id', $marchand->id)->whereBetween('vendu_le', [$du, $au])
+            ->with(['lignes', 'commande'])->orderBy('vendu_le')->get();
+
+        return Csv::telecharger('ventes-'.Str::slug($marchand->nom_commercial).'-'.$du->format('Y-m-d').'-au-'.$au->format('Y-m-d').'.csv', [
+            'Date', 'Heure', 'Origine', 'Commande', 'Articles', 'Montant (F CFA)',
+        ], $ventes->map(fn (Vente $v) => [
+            $v->vendu_le->format('d/m/Y'),
+            $v->vendu_le->format('H:i'),
+            $v->origine === Vente::COMMANDE ? 'Commande' : 'Sur place',
+            $v->commande?->code,
+            $v->lignes->map(fn ($l) => qte($l->quantite).' x '.$l->designation)->implode(', '),
+            $v->montant,
+        ]));
+    }
+
+    /**
+     * Période choisie : les 7 derniers jours par défaut.
+     *
+     * @return array{0: Carbon, 1: Carbon}
+     */
+    private function periode(Request $request): array
+    {
+        $request->validate(['du' => ['nullable', 'date'], 'au' => ['nullable', 'date']]);
+        $du = Carbon::parse($request->input('du', now()->subDays(6)->toDateString()))->startOfDay();
+        $au = Carbon::parse($request->input('au', now()->toDateString()))->endOfDay();
+        if ($au->lt($du)) {
+            [$du, $au] = [$au->copy()->startOfDay(), $du->copy()->endOfDay()];
+        }
+
+        return [$du, $au];
     }
 
     public function store(Request $request): RedirectResponse

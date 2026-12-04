@@ -6,9 +6,10 @@ use App\Enums\StatutCommande;
 use App\Http\Controllers\Controller;
 use App\Models\Commande;
 use App\Models\Vente;
+use App\Models\VisiteMarchand;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 /** Ventes par jour sur 7 jours et par semaine sur 8 semaines (MAR-04). */
@@ -62,6 +63,30 @@ class StatistiqueController extends Controller
             'commandesPerdues' => $commandesSemaine->whereIn('statut', [StatutCommande::Annulee, StatutCommande::Expiree])->count(),
             'montantCommandes' => (int) $partCommandes->where('origine', Vente::COMMANDE)->sum('montant'),
             'montantDirect' => (int) $partCommandes->where('origine', Vente::DIRECTE)->sum('montant'),
+            // Lot 2 : visibilité jour par jour (MAR-06) et marchandises les plus vendues (MAR-07).
+            'visibilite' => TableauController::visibilite($marchand->id),
+            'visites' => $this->visites($marchand->id),
+            'meilleures' => TableauController::meilleuresVentes($marchand->id, now()->subDays(29)->startOfDay(), 5),
         ]);
+    }
+
+    /** @return Collection<int, array{libelle: string, vues: int, apparitions: int}> */
+    private function visites(int $marchandId): Collection
+    {
+        $lignes = VisiteMarchand::where('marchand_id', $marchandId)
+            ->where('jour', '>=', now()->subDays(6)->toDateString())
+            ->get()
+            ->keyBy(fn (VisiteMarchand $v) => $v->jour->toDateString());
+
+        return collect(range(6, 0))->map(function (int $decalage) use ($lignes) {
+            $jour = now()->subDays($decalage);
+            $ligne = $lignes->get($jour->toDateString());
+
+            return [
+                'libelle' => $decalage === 0 ? "Aujourd'hui" : ucfirst($jour->translatedFormat('l j')),
+                'vues' => (int) ($ligne->vues ?? 0),
+                'apparitions' => (int) ($ligne->apparitions ?? 0),
+            ];
+        });
     }
 }

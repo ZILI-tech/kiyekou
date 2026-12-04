@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class Marchand extends Model
@@ -98,6 +99,35 @@ class Marchand extends Model
     public function validateur(): BelongsTo
     {
         return $this->belongsTo(User::class, 'valide_par');
+    }
+
+    public function visites(): HasMany
+    {
+        return $this->hasMany(VisiteMarchand::class);
+    }
+
+    public function signalements(): HasMany
+    {
+        return $this->hasMany(Signalement::class);
+    }
+
+    /** Code du jour (« lun » … « dim ») utilisé pour les jours de présence. */
+    public static function codeJour(?\DateTimeInterface $date = null): string
+    {
+        $jour = (int) Carbon::instance($date ?? now())->dayOfWeekIso;
+
+        return array_keys(self::JOURS)[$jour - 1];
+    }
+
+    /** Marchands qui ont déclaré être au marché aujourd'hui (ACC-08). */
+    public function scopePresentsAujourdhui(Builder $query): Builder
+    {
+        return $query->whereJsonContains('jours_presence', self::codeJour());
+    }
+
+    public function estPresentAujourdhui(): bool
+    {
+        return in_array(self::codeJour(), $this->jours_presence ?? [], true);
     }
 
     public function scopeActifs(Builder $query): Builder

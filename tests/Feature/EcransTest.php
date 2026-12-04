@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Categorie;
 use App\Models\Commande;
 use App\Models\Marchand;
+use App\Models\Panier;
+use App\Models\Plat;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,6 +51,24 @@ class EcransTest extends TestCase
             route('connexion'), route('inscription'), route('inscription.marchand'), route('code.oublie'),
         ]);
         $this->get(route('commande.qr', 'KYK-AMA234'))->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+
+        // Lot 2 : assistant budget, panier, tickets de panier, suggestions.
+        $this->verifier([
+            route('assistant'),
+            route('assistant', ['budget' => 1000, 'plat' => 'riz-sauce-tomate']),
+            route('assistant', ['budget' => 2000, 'plat' => 'foufou-digname-sauce-arachide']),
+            route('assistant', ['budget' => 1000, 'q' => 'riz']),
+            route('assistant', ['budget' => 1000, 'q' => 'charbon']),
+            route('assistant', ['budget' => 1000, 'q' => 'zzzz introuvable']),
+            route('assistant', ['budget' => 'abc']),
+            route('panier'),
+            route('commande.suivi', 'KYK-PAN234'),
+            route('commande.suivi', 'KYK-FAT345'),
+            route('commande.statut', 'KYK-PAN234'),
+            route('recherche.suggestions', ['q' => 'ri']),
+            route('recherche.suggestions'),
+            route('categories.show', ['categorie' => $categorie, 'present' => 1]),
+        ]);
         $this->get(route('commande.suivi', 'KYK-NEXIST'))->assertNotFound();
         $this->get('/une-page-qui-n-existe-pas')->assertNotFound()->assertSee('Page introuvable');
     }
@@ -68,11 +88,20 @@ class EcransTest extends TestCase
             route('marchand.ventes.index', ['jour' => now()->subDay()->toDateString()]),
             route('marchand.statistiques'), route('marchand.statistiques', ['periode' => 'mois']),
             route('marchand.fiche'), route('notifications'),
+            route('marchand.carte'),
+            route('marchand.ventes.index', ['du' => now()->subMonth()->toDateString(), 'au' => now()->toDateString()]),
+            route('marchand.ventes.export'),
         ]);
         foreach ($commandes->take(15) as $code) {
             $this->verifier([route('marchand.commandes.show', $code)]);
         }
         $this->get(route('notifications.compte'))->assertOk()->assertJsonStructure(['non_lues']);
+
+        // Fati : commande proche de l'expiration et commande d'un panier.
+        $this->actingAs($this->utilisateur('91000002'));
+        $this->get(route('marchand.commandes.show', 'KYK-FAT345'))->assertOk()->assertSee('Expire bientôt');
+        $commandePanier = Panier::where('code', 'KYK-PAN234')->firstOrFail()->commandes()->where('marchand_id', auth()->user()->marchand->id)->firstOrFail();
+        $this->get(route('marchand.commandes.show', $commandePanier->code))->assertOk()->assertSee('KYK-PAN234');
 
         // Marchande en attente de validation : tableau de bord accessible, avec le bandeau.
         $this->actingAs($this->utilisateur('91000013'));
@@ -94,6 +123,15 @@ class EcransTest extends TestCase
             route('agent.index'), route('agent.marchands.create'), route('agent.marchands.edit', $ama),
             route('agent.marchandises.index', $ama), route('notifications'),
         ]);
+        $this->verifier([
+            route('direction.plats.index'), route('direction.plats.create'),
+            route('direction.synonymes.index'), route('direction.synonymes.index', ['essai' => 'cacahuète']),
+            route('direction.signalements.index'), route('direction.sms.index'), route('agent.carte', $ama),
+        ]);
+        foreach (Plat::all() as $plat) {
+            $this->verifier([route('direction.plats.edit', $plat), route('direction.plats.edit', ['plat' => $plat, 'budget' => 300])]);
+        }
+
         foreach (['categories', 'secteurs', 'types', 'zones', 'unites'] as $liste) {
             $this->verifier([route('direction.listes.index', $liste), route('direction.listes.create', $liste)]);
         }

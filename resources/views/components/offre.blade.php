@@ -10,6 +10,9 @@
         <p class="text-right">
             <span class="prix block text-xl">{{ fcfa($marchandise->prix) }}</span>
             <span class="text-sm text-cendre">le {{ $marchandise->unite->nom }}</span>
+            @if ($marchandise->prixAConfirmer())
+                <span class="badge badge-mais mt-1">Prix à confirmer</span>
+            @endif
         </p>
     </div>
     <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-cendre">
@@ -18,6 +21,7 @@
         @if ($distance !== null)
             <span class="font-semibold text-encre">à {{ \App\Support\Geo::lisible($distance) }}</span>
         @endif
+        <x-presence :marchand="$m" />
     </p>
     @if ($m->repere)
         <p class="mt-1 text-sm text-cendre">{{ $m->repere }}</p>

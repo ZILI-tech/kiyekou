@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Direction;
 use App\Http\Controllers\Controller;
 use App\Models\Journal;
 use App\Models\Marche;
+use App\Services\Sms;
 use App\Support\Images;
 use App\Support\Telephone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /** Nom, présentation, horaires, position et délais du marché (DIR-01). */
@@ -16,7 +18,7 @@ class ParametreController extends Controller
 {
     public function edit(): View
     {
-        return view('direction.parametres', ['marche' => Marche::courant()]);
+        return view('direction.parametres', ['marche' => Marche::courant(), 'evenements' => Sms::EVENEMENTS, 'pilote' => Sms::pilote()]);
     }
 
     public function update(Request $request): RedirectResponse
@@ -37,18 +39,24 @@ class ParametreController extends Controller
             'email_contact' => ['nullable', 'email', 'max:120'],
             'delai_expiration_heures' => ['required', 'integer', 'between:1,720'],
             'max_commandes_ouvertes' => ['required', 'integer', 'between:1,50'],
+            'delai_prix_jours' => ['required', 'integer', 'between:1,90'],
+            'alerte_expiration_heures' => ['required', 'integer', 'between:0,72'],
+            'sms_evenements' => ['nullable', 'array'],
+            'sms_evenements.*' => ['string', Rule::in(array_keys(Sms::EVENEMENTS))],
             'photo' => ['nullable', 'image', 'max:8192'],
         ]);
         unset($donnees['photo']);
+        $donnees['sms_evenements'] = array_values($donnees['sms_evenements'] ?? []);
 
         if ($request->hasFile('photo')) {
             Images::supprimer($marche->photo);
             $donnees['photo'] = Images::stocker($request->file('photo'), 'marche', 1600);
         }
 
-        $avant = $marche->only(['nom', 'delai_expiration_heures', 'max_commandes_ouvertes']);
+        $suivis = ['nom', 'delai_expiration_heures', 'max_commandes_ouvertes', 'delai_prix_jours', 'alerte_expiration_heures', 'sms_evenements'];
+        $avant = $marche->only($suivis);
         $marche->update($donnees);
-        Journal::ecrire('parametres', $marche, 'Paramètres du marché mis à jour', $avant, $marche->only(['nom', 'delai_expiration_heures', 'max_commandes_ouvertes']));
+        Journal::ecrire('parametres', $marche, 'Paramètres du marché mis à jour', $avant, $marche->only($suivis));
 
         return back()->with('succes', 'Paramètres du marché enregistrés.');
     }

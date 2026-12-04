@@ -12,7 +12,11 @@ use App\Models\Categorie;
 use App\Models\Commande;
 use App\Models\Marchand;
 use App\Models\Marchandise;
+use App\Models\Marche;
+use App\Models\Panier;
+use App\Models\Plat;
 use App\Models\Secteur;
+use App\Models\Signalement;
 use App\Models\TypeCommerce;
 use App\Models\Vente;
 use App\Models\Zone;
@@ -58,6 +62,12 @@ class TableauController extends Controller
             'livreesSemaine' => Commande::where('created_at', '>=', $debutSemaine)->where('statut', StatutCommande::Livree->value)->count(),
             'ventesJour' => (int) Vente::where('vendu_le', '>=', now()->startOfDay())->sum('montant'),
             'ventesSemaine' => (int) Vente::where('vendu_le', '>=', $debutSemaine)->sum('montant'),
+            // Lot 2
+            'signalements' => Signalement::where('statut', Signalement::OUVERT)->count(),
+            'paniersSemaine' => Panier::where('created_at', '>=', $debutSemaine)->count(),
+            'paniersAssistant' => Panier::where('created_at', '>=', $debutSemaine)->where('origine', Panier::ASSISTANT)->count(),
+            'platsActifs' => Plat::where('actif', true)->count(),
+            'prixAConfirmer' => Marchandise::enVente()->where(fn ($q) => $q->whereNull('prix_maj_le')->orWhere('prix_maj_le', '<', Marche::courant()->limitePrixAJour()))->count(),
         ]);
     }
 

@@ -12,9 +12,10 @@
         'zone_id' => 3, 'allee' => 3, 'numero_emplacement' => 3, 'repere' => 3, 'latitude' => 3, 'longitude' => 3,
         'precision_gps' => 3, 'photo_emplacement' => 3,
     ];
+    $doublons = session('doublons', []);
     $etapeInitiale = $errors->any()
         ? collect($errors->keys())->map(fn ($cle) => $etapeDuChamp[explode('.', $cle)[0]] ?? 4)->min()
-        : 1;
+        : ($doublons !== [] ? 4 : 1);
     $v = fn (string $cle, $defaut = null) => old($cle, $valeurs[$cle] ?? $defaut);
     $coches = fn (string $cle) => array_map('intval', (array) old($cle, $valeurs[$cle] ?? []));
     $nomsEtapes = ['Identité', 'Activité', 'Emplacement', $mode === 'inscription' ? 'Compte' : 'Finaliser'];
@@ -244,6 +245,30 @@
                 <span>J'accepte que mes informations soient enregistrées par la direction du marché et affichées sur KIYèKOU.</span>
             </label>
             @error('cgu')<p class="erreur">{{ $message }}</p>@enderror
+        @endif
+
+        @if ($doublons !== [])
+            <div class="rounded-2xl border-2 border-mais bg-mais-pale p-4" role="alert">
+                <p class="flex items-center gap-2 font-semibold"><x-icone nom="alerte" :taille="20" /> Ce marchand est peut-être déjà inscrit dans cette zone</p>
+                <ul class="mt-2 grid gap-2">
+                    @foreach ($doublons as $d)
+                        <li class="rounded-xl bg-white p-3 text-[0.95rem]">
+                            <span class="block font-semibold">{{ $d['nom_commercial'] }}</span>
+                            <span class="block text-cendre">{{ $d['personne'] }}, {{ $d['telephone'] }}@if ($d['emplacement']), {{ $d['emplacement'] }}@endif ({{ mb_strtolower($d['statut']) }})</span>
+                            @if (auth()->user()->estDirection())
+                                <a href="{{ route('direction.marchands.show', $d['id']) }}" class="lien text-sm" target="_blank">Voir sa fiche</a>
+                            @else
+                                <a href="{{ route('agent.marchands.edit', $d['id']) }}" class="lien text-sm" target="_blank">Voir sa fiche</a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="mt-3 text-[0.95rem]">S'il s'agit de la même personne, corrigez plutôt sa fiche. Sinon, confirmez ci-dessous.</p>
+                <label class="case mt-2 bg-white">
+                    <input type="checkbox" name="doublon_verifie" value="1" required>
+                    <span>J'ai vérifié : c'est un autre marchand</span>
+                </label>
+            </div>
         @endif
 
         <div class="flex gap-2">

@@ -14,7 +14,7 @@ class CompteClientController extends Controller
 
         $commandes = Commande::query()
             ->where(fn ($q) => $q->where('client_id', $user->id)->orWhere('client_telephone', $user->telephone))
-            ->with('marchand')
+            ->with(['marchand', 'panier'])
             ->withCount('lignes')
             ->latest()
             ->paginate(15);

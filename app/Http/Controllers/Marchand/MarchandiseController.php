@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Categorie;
 use App\Models\Marchand;
 use App\Models\Marchandise;
+use App\Models\Marche;
 use App\Models\Unite;
 use App\Support\Images;
 use Illuminate\Http\RedirectResponse;
@@ -115,12 +116,16 @@ class MarchandiseController extends Controller
             $marchandise->quantite = isset($valeurs['quantite']) && $valeurs['quantite'] !== '' ? (float) $valeurs['quantite'] : null;
             $marchandise->disponible = (bool) ($valeurs['disponible'] ?? false);
             if ($marchandise->isDirty()) {
-                $marchandise->save();
                 $modifiees++;
             }
+            // Le marchand a relu ses prix en enregistrant la liste : ils sont confirmés (RG-19).
+            $marchandise->prix_maj_le = now();
+            $marchandise->save();
         }
 
-        return back()->with('succes', $modifiees === 0 ? 'Aucun changement.' : $modifiees.' marchandise'.($modifiees > 1 ? 's' : '').' mise'.($modifiees > 1 ? 's' : '').' à jour.');
+        $delai = Marche::courant()->delai_prix_jours;
+
+        return back()->with('succes', ($modifiees === 0 ? 'Prix confirmés' : $modifiees.' marchandise'.($modifiees > 1 ? 's' : '').' mise'.($modifiees > 1 ? 's' : '').' à jour, prix confirmés')." pour {$delai} jours.");
     }
 
     public function basculer(Request $request, Marchandise $marchandise): RedirectResponse
@@ -145,6 +150,7 @@ class MarchandiseController extends Controller
             'description' => ['nullable', 'string', 'max:500'],
             'prix' => ['required', 'integer', 'min:1', 'max:100000000'],
             'quantite' => [$marchand->installation->avecStock() ? 'required' : 'nullable', 'numeric', 'min:0', 'max:1000000'],
+            'seuil_alerte' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'photo' => ['nullable', 'image', 'max:8192'],
         ];
     }

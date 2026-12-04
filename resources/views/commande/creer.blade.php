@@ -14,6 +14,15 @@
 <x-layouts.public :titre="'Commander chez '.$marchand->nom_commercial" :retour="route('vitrine', $marchand)" :recherche="false">
     <h1 class="text-[1.75rem] font-bold">Commander chez {{ $marchand->nom_commercial }}</h1>
     <p class="text-cendre">{{ $marchand->emplacement() }}@if ($marchand->repere), {{ $marchand->repere }}@endif</p>
+    @if (! empty($marchand->jours_presence) && ! $marchand->estPresentAujourdhui())
+        <p class="mt-2 rounded-xl bg-mais-pale px-4 py-3">{{ $marchand->nom_commercial }} n'est pas au marché aujourd'hui (présence : {{ mb_strtolower($marchand->joursLisibles()) }}). Votre commande sera préparée à son retour.</p>
+    @endif
+    @if ($panier > 0)
+        <p class="mt-2 rounded-xl bg-voile px-4 py-3">
+            Votre panier contient déjà {{ $panier }} article{{ $panier > 1 ? 's' : '' }}.
+            Mettez aussi ceux-ci dans le panier pour tout commander en une fois. <a class="lien" href="{{ route('panier') }}">Voir le panier</a>
+        </p>
+    @endif
 
     <form method="post" action="{{ route('commande.enregistrer', $marchand) }}" x-data="commande(@js($config))" class="mt-5 pb-28">
         @csrf
@@ -28,6 +37,9 @@
                             <div class="min-w-0 flex-1">
                                 <p class="font-medium leading-snug">{{ $article->designation }}</p>
                                 <p class="text-sm text-cendre"><span class="prix text-base text-encre">{{ fcfa($article->prix) }}</span> le {{ $article->unite->nom }}</p>
+                                @if ($article->prixAConfirmer())
+                                    <span class="badge badge-mais">Prix à confirmer</span>
+                                @endif
                             </div>
                             <div class="flex flex-none items-center gap-1">
                                 <button type="button" class="btn btn-contour h-11 w-11 p-0" @click="moins({{ $article->id }})" aria-label="Retirer un {{ $article->unite->nom }} de {{ $article->designation }}"><x-icone nom="moins" /></button>
@@ -68,6 +80,14 @@
             </template>
             <button type="button" class="btn btn-contour mt-3 w-full" @click="ajouterLibre()"><x-icone nom="plus" /> Ajouter un article à la liste</button>
             @error('articles')<p class="erreur">{{ $message }}</p>@enderror
+        </section>
+
+        <section class="mt-8 rounded-2xl border-2 border-dashed border-trait p-4" aria-labelledby="titre-panier">
+            <h2 id="titre-panier" class="text-lg font-bold">Vous achetez aussi chez d'autres marchands ?</h2>
+            <p class="text-sm text-cendre">Mettez ces articles dans votre panier et continuez vos achats : vous commanderez chez tous les marchands en une fois, avec un seul QR code.</p>
+            <button type="submit" formaction="{{ route('panier.ajouter', $marchand) }}" formnovalidate class="btn btn-contour mt-3 w-full" :disabled="nombre === 0">
+                <x-icone nom="panier" /> Mettre dans mon panier
+            </button>
         </section>
 
         <section class="mt-8 grid gap-4" aria-labelledby="titre-coordonnees">
