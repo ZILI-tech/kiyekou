@@ -1,0 +1,96 @@
+@props([
+    'titre' => null,
+    'actif' => null,
+    'retour' => null,
+    'recherche' => true,
+    'description' => null,
+])
+@php
+    $marche = \App\Models\Marche::courant();
+    $user = auth()->user();
+    $monEspace = $user ? $user->routeAccueil() : route('connexion');
+    $liens = [
+        ['accueil', route('accueil'), 'Accueil', 'accueil'],
+        ['categories', route('categories.index'), 'Catégories', 'categories'],
+        ['plan', route('plan'), 'Plan', 'plan'],
+        ['compte', $monEspace, $user ? 'Mon espace' : 'Connexion', 'compte'],
+    ];
+@endphp
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#2a3a86">
+    <title>{{ $titre ? $titre.' – ' : '' }}{{ $marche->nom }} – KIYèKOU</title>
+    <meta name="description" content="{{ $description ?? 'Ce qu\'on vend au '.$marche->nom.', à quel prix et où : commandez à l\'avance et retirez avec un QR code.' }}">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <link rel="icon" href="{{ asset('icone-192.png') }}" type="image/png">
+    <link rel="apple-touch-icon" href="{{ asset('icone-192.png') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{ $tete ?? '' }}
+</head>
+<body class="min-h-dvh bg-white pb-24 md:pb-0">
+    <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">Aller au contenu</a>
+
+    <header class="border-b border-trait bg-white">
+        <div class="mx-auto flex max-w-3xl items-center gap-2 px-4 pt-3 {{ $recherche ? 'pb-2' : 'pb-3' }}">
+            @if ($retour)
+                <a href="{{ $retour }}" class="-ml-2 grid h-11 w-11 flex-none place-items-center rounded-full text-encre hover:bg-voile" aria-label="Retour">
+                    <x-icone nom="fleche-gauche" />
+                </a>
+            @endif
+            <a href="{{ route('accueil') }}" class="min-w-0">
+                <span class="block font-titre text-[1.35rem] font-extrabold leading-none tracking-tight text-teinture">KIYèKOU</span>
+                <span class="block truncate text-sm text-cendre">{{ $marche->nom }}</span>
+            </a>
+            <nav class="ml-auto hidden items-center gap-1 md:flex" aria-label="Navigation principale">
+                @foreach ($liens as [$cle, $url, $libelle])
+                    <a href="{{ $url }}" @class(['rounded-lg px-3 py-2 font-medium hover:bg-voile', 'text-teinture' => $actif === $cle]) @if ($actif === $cle) aria-current="page" @endif>{{ $libelle }}</a>
+                @endforeach
+            </nav>
+            <a href="{{ route('suivi') }}" class="ml-auto flex-none rounded-lg px-2 py-2 text-sm font-semibold text-teinture md:ml-0">Suivre ma commande</a>
+        </div>
+        @if ($recherche)
+            <form action="{{ route('recherche') }}" method="get" role="search" class="mx-auto max-w-3xl px-4 pb-3">
+                <label for="recherche-entete" class="sr-only">Que cherchez-vous au marché ?</label>
+                <div class="flex gap-2">
+                    <input id="recherche-entete" name="q" type="search" value="{{ request()->routeIs('recherche') ? request('q') : '' }}"
+                        class="champ" placeholder="Riz, tomate, pagne, ciment…" autocomplete="off" enterkeyhint="search">
+                    <button class="btn btn-mais px-4" type="submit" aria-label="Chercher"><x-icone nom="chercher" /></button>
+                </div>
+            </form>
+        @endif
+    </header>
+
+    <main id="contenu" class="mx-auto max-w-3xl px-4 py-5">
+        <x-alertes />
+        {{ $slot }}
+    </main>
+
+    <footer class="mx-auto max-w-3xl border-t border-trait px-4 pb-10 pt-6 text-sm text-cendre">
+        <p class="font-semibold text-encre">{{ $marche->nom }}</p>
+        @if ($marche->ville)<p>{{ $marche->ville }}</p>@endif
+        @if ($marche->telephone_contact)
+            <p>Direction du marché : <a class="lien" href="tel:+{{ tel_international($marche->telephone_contact) }}">{{ tel($marche->telephone_contact) }}</a></p>
+        @endif
+        <p class="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+            <a class="lien" href="{{ route('inscription.marchand') }}">Je vends au marché : m'inscrire</a>
+            <a class="lien" href="{{ route('suivi') }}">Suivre une commande</a>
+        </p>
+    </footer>
+
+    <nav class="barre-nav fixed inset-x-0 bottom-0 z-30 border-t border-trait bg-white pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Navigation principale">
+        <div class="mx-auto grid max-w-3xl grid-cols-4">
+            @foreach ($liens as [$cle, $url, $libelle, $icone])
+                <a href="{{ $url }}" class="flex flex-col items-center gap-0.5 pb-2 pt-1.5 text-[0.78rem] font-medium text-cendre" @if ($actif === $cle) aria-current="page" @endif>
+                    <span class="trait-actif mb-1 h-[3px] w-8 rounded-full"></span>
+                    <x-icone :nom="$icone" />
+                    {{ $libelle }}
+                </a>
+            @endforeach
+        </div>
+    </nav>
+    {{ $scripts ?? '' }}
+</body>
+</html>

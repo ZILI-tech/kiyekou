@@ -1,0 +1,89 @@
+<x-layouts.public actif="accueil" :recherche="false">
+    {{-- Le marché d'abord : son nom comme une enseigne peinte, puis la question qu'on se pose en arrivant. --}}
+    <section class="-mx-4 -mt-5 mb-6 overflow-hidden bg-teinture px-4 pb-6 pt-7 text-white">
+        @if ($marche->photo)
+            <img src="{{ photo_url($marche->photo) }}" alt="" class="mb-5 aspect-[16/7] w-full rounded-2xl object-cover">
+        @endif
+        <h1 class="font-titre text-[2.35rem] font-extrabold leading-[1.02] sm:text-5xl">{{ $marche->nom }}</h1>
+        @php
+            $ouverture = collect([
+                $marche->jours_ouverture,
+                $marche->horaires ? mb_strtolower(mb_substr($marche->horaires, 0, 1)).mb_substr($marche->horaires, 1) : null,
+            ])->filter()->implode(', ');
+            $infos = collect([$marche->ville, $ouverture])->filter()->implode('. ');
+        @endphp
+        @if ($infos !== '')
+            <p class="mt-2 text-white/80">{{ $infos }}.</p>
+        @endif
+
+        <form action="{{ route('recherche') }}" method="get" role="search" class="mt-6">
+            <label for="recherche-accueil" class="mb-2 block font-titre text-xl font-semibold">Que cherchez-vous au marché ?</label>
+            <div class="flex gap-2">
+                <input id="recherche-accueil" name="q" type="search" class="champ border-transparent" placeholder="Riz, tomate, pagne, ciment…" autocomplete="off" enterkeyhint="search">
+                <button class="btn btn-mais px-5" type="submit">Chercher</button>
+            </div>
+        </form>
+    </section>
+
+    @if ($premieresNecessites->isNotEmpty())
+        <section class="mb-8" aria-labelledby="titre-ppn">
+            <h2 id="titre-ppn" class="text-xl font-bold">Premières nécessités</h2>
+            <p class="text-cendre">Les produits de base et leur meilleur prix aujourd'hui.</p>
+            <ul class="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
+                @foreach ($premieresNecessites as $produit)
+                    <li>
+                        <a href="{{ route('recherche', ['q' => $produit['nom'], 'ppn' => 1]) }}" class="flex min-w-[8.5rem] flex-col rounded-2xl border-2 border-mais bg-mais-pale px-4 py-3 hover:bg-mais">
+                            <span class="font-semibold">{{ $produit['nom'] }}</span>
+                            <span class="text-sm text-cendre">dès <span class="prix text-base text-encre">{{ fcfa($produit['prix_min']) }}</span></span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    <section class="mb-8" aria-labelledby="titre-categories">
+        <div class="flex items-baseline justify-between gap-3">
+            <h2 id="titre-categories" class="text-xl font-bold">Les rayons du marché</h2>
+            <a href="{{ route('plan') }}" class="lien text-sm">Voir le plan</a>
+        </div>
+        <ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            @foreach ($categories as $categorie)
+                <li>
+                    <a href="{{ route('categories.show', $categorie) }}" class="surface flex h-full flex-col gap-2 p-4 hover:border-teinture">
+                        <span class="text-3xl leading-none" aria-hidden="true">{{ $categorie->pictogramme }}</span>
+                        <span class="font-semibold leading-snug">{{ $categorie->nom }}</span>
+                        <span class="text-sm text-cendre">{{ $categorie->nombre_marchands }} {{ $categorie->nombre_marchands > 1 ? 'marchands' : 'marchand' }}</span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+
+    <section class="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Le marché en chiffres">
+        @foreach ([
+            ['marchands', 'marchands inscrits'],
+            ['revendeuses', 'revendeuses'],
+            ['revendeurs', 'revendeurs'],
+            ['marchandises', 'marchandises en vente'],
+        ] as [$cle, $libelle])
+            <div class="rounded-2xl bg-voile px-4 py-3">
+                <p class="font-titre text-2xl font-bold">{{ number_format($chiffres[$cle], 0, ',', ' ') }}</p>
+                <p class="text-sm text-cendre">{{ $libelle }}</p>
+            </div>
+        @endforeach
+    </section>
+
+    @if ($marche->presentation)
+        <section class="mb-8 max-w-prose" aria-labelledby="titre-presentation">
+            <h2 id="titre-presentation" class="text-xl font-bold">Le marché</h2>
+            <p class="mt-2 whitespace-pre-line text-[1.05rem]">{{ $marche->presentation }}</p>
+        </section>
+    @endif
+
+    <section class="rounded-2xl border-2 border-dashed border-trait p-5">
+        <h2 class="text-xl font-bold">Vous vendez au marché ?</h2>
+        <p class="mt-1 text-cendre">Inscrivez-vous en quelques minutes : les clients trouveront votre étal, vos prix et pourront commander à l'avance.</p>
+        <a href="{{ route('inscription.marchand') }}" class="btn btn-primaire mt-4">M'inscrire comme marchand</a>
+    </section>
+</x-layouts.public>

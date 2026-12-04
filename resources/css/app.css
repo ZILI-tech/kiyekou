@@ -1,0 +1,392 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque/wght.css';
+
+@source '../views';
+@source '../js';
+@source '../../app';
+
+/*
+ * KIYèKOU — identité « teinture et maïs » : l'indigo des pagnes teints et le jaune
+ * du maïs du marché. Texte indigo sur blanc, un seul accent jaune pour l'action
+ * principale, et le ticket de commande comme élément mémorable.
+ */
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+    --font-titre: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --color-encre: #171e48;
+    --color-teinture: #2a3a86;
+    --color-teinture-fonce: #1f2b66;
+    --color-voile: #edf0f9;
+    --color-mais: #f2b300;
+    --color-mais-fonce: #d99f00;
+    --color-mais-pale: #fff3c4;
+    --color-piment: #c2291c;
+    --color-piment-pale: #fce6e3;
+    --color-feuille: #23794a;
+    --color-feuille-pale: #e1f2e7;
+    --color-cendre: #5b6180;
+    --color-trait: #d8dceb;
+    --color-fond: #f6f7fb;
+}
+
+@layer base {
+    /* Un enfant de grille peut rétrécir : les textes tronqués ne débordent plus de l'écran. */
+    .grid > * {
+        min-width: 0;
+    }
+
+    html {
+        -webkit-text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        color: var(--color-encre);
+        background: #fff;
+        line-height: 1.5;
+    }
+
+    h1,
+    h2,
+    h3 {
+        font-family: var(--font-titre);
+        line-height: 1.15;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-teinture);
+        outline-offset: 2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            transition: none !important;
+            animation: none !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 48px;
+        padding: 0 1.15rem;
+        border-radius: 12px;
+        border: 1.5px solid transparent;
+        font-weight: 600;
+        font-size: 1rem;
+        line-height: 1.2;
+        text-align: center;
+        cursor: pointer;
+        transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .btn-primaire {
+        background: var(--color-teinture);
+        color: #fff;
+    }
+
+    .btn-primaire:hover {
+        background: var(--color-teinture-fonce);
+    }
+
+    .btn-mais {
+        background: var(--color-mais);
+        color: var(--color-encre);
+    }
+
+    .btn-mais:hover {
+        background: var(--color-mais-fonce);
+    }
+
+    .btn-feuille {
+        background: var(--color-feuille);
+        color: #fff;
+    }
+
+    .btn-feuille:hover {
+        background: #1b5f3a;
+    }
+
+    .btn-contour {
+        background: #fff;
+        border-color: var(--color-trait);
+        color: var(--color-encre);
+    }
+
+    .btn-contour:hover {
+        border-color: var(--color-teinture);
+    }
+
+    .btn-piment {
+        background: #fff;
+        border-color: #efc3bd;
+        color: var(--color-piment);
+    }
+
+    .btn-piment:hover {
+        border-color: var(--color-piment);
+    }
+
+    .btn-sm {
+        min-height: 38px;
+        padding: 0 0.85rem;
+        font-size: 0.9rem;
+        border-radius: 10px;
+    }
+
+    .champ {
+        display: block;
+        width: 100%;
+        min-height: 48px;
+        padding: 0.6rem 0.8rem;
+        border: 1.5px solid var(--color-trait);
+        border-radius: 10px;
+        background: #fff;
+        color: var(--color-encre);
+        font-size: 1rem;
+    }
+
+    .champ:focus {
+        outline: 3px solid rgb(42 58 134 / 0.18);
+        border-color: var(--color-teinture);
+    }
+
+    textarea.champ {
+        min-height: 96px;
+    }
+
+    .champ[aria-invalid='true'] {
+        border-color: var(--color-piment);
+    }
+
+    .etiquette {
+        display: block;
+        margin-bottom: 0.35rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .aide {
+        font-size: 0.85rem;
+        color: var(--color-cendre);
+    }
+
+    .erreur {
+        margin-top: 0.3rem;
+        font-size: 0.875rem;
+        color: var(--color-piment);
+    }
+
+    .surface {
+        background: #fff;
+        border: 1px solid var(--color-trait);
+        border-radius: 16px;
+    }
+
+    .puce {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 40px;
+        padding: 0.35rem 0.85rem;
+        border-radius: 999px;
+        background: var(--color-voile);
+        color: var(--color-encre);
+        font-weight: 500;
+        font-size: 0.95rem;
+        white-space: nowrap;
+    }
+
+    .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.1rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .badge-mais {
+        background: var(--color-mais-pale);
+        color: #6e5100;
+    }
+
+    .badge-feuille {
+        background: var(--color-feuille-pale);
+        color: var(--color-feuille);
+    }
+
+    .badge-piment {
+        background: var(--color-piment-pale);
+        color: var(--color-piment);
+    }
+
+    .badge-teinture {
+        background: var(--color-voile);
+        color: var(--color-teinture);
+    }
+
+    .badge-cendre {
+        background: #eceef3;
+        color: var(--color-cendre);
+    }
+
+    .prix {
+        font-family: var(--font-titre);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .case {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 48px;
+        padding: 0.5rem 0.8rem;
+        border: 1.5px solid var(--color-trait);
+        border-radius: 12px;
+        background: #fff;
+        cursor: pointer;
+    }
+
+    .case:has(input:checked) {
+        border-color: var(--color-teinture);
+        background: var(--color-voile);
+    }
+
+    .case input {
+        width: 1.15rem;
+        height: 1.15rem;
+        accent-color: var(--color-teinture);
+        flex: none;
+    }
+
+    /* Le ticket de commande : l'objet que le client garde et présente au marchand. */
+    .ticket {
+        position: relative;
+        background: var(--color-mais);
+        color: var(--color-encre);
+        border-radius: 20px;
+    }
+
+    .ticket-coupe {
+        position: relative;
+        border-top: 2px dashed rgb(23 30 72 / 0.35);
+    }
+
+    .ticket-coupe::before,
+    .ticket-coupe::after {
+        content: '';
+        position: absolute;
+        top: -13px;
+        width: 24px;
+        height: 24px;
+        border-radius: 999px;
+        background: var(--fond-ticket, #fff);
+    }
+
+    .ticket-coupe::before {
+        left: -12px;
+    }
+
+    .ticket-coupe::after {
+        right: -12px;
+    }
+
+    .ticket-qr svg {
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+
+    .tableau {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+    }
+
+    .tableau th {
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.82rem;
+        color: var(--color-cendre);
+        padding: 0.6rem 0.75rem;
+        border-bottom: 1px solid var(--color-trait);
+        white-space: nowrap;
+    }
+
+    .tableau td {
+        padding: 0.65rem 0.75rem;
+        border-bottom: 1px solid #eceef5;
+        vertical-align: top;
+    }
+
+    .lien {
+        color: var(--color-teinture);
+        font-weight: 600;
+        text-decoration: underline;
+        text-decoration-thickness: 1.5px;
+        text-underline-offset: 3px;
+    }
+
+    .etat-gps[data-ton='ok'] {
+        color: var(--color-feuille);
+    }
+
+    .etat-gps[data-ton='attention'] {
+        color: #8a6500;
+    }
+
+    .etat-gps[data-ton='erreur'] {
+        color: var(--color-piment);
+    }
+
+    .barre-nav a[aria-current='page'] {
+        color: var(--color-teinture);
+    }
+
+    .barre-nav a[aria-current='page'] .trait-actif {
+        background: var(--color-mais);
+    }
+}
+
+/* Marqueurs de la carte : une pastille ronde avec le pictogramme de la catégorie. */
+.kk-pastille span {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: #fff;
+    border: 3px solid var(--c, #2a3a86);
+    font-size: 17px;
+    line-height: 1;
+    box-shadow: 0 1px 3px rgb(23 30 72 / 0.35);
+}
+
+.leaflet-container {
+    font: inherit;
+    z-index: 0;
+}

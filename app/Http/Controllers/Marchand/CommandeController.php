@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Http\Controllers\Marchand;
+
+use App\Enums\StatutCommande;
+use App\Http\Controllers\Controller;
+use App\Models\Commande;
+use App\Models\Vente;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+/** Traitement des commandes par le marchand (CMD-09 à CMD-12). */
+class CommandeController extends Controller
+{
+    private const ONGLETS = [
+        'a-traiter' => [StatutCommande::Nouvelle, StatutCommande::EnPreparation],
+        'pretes' => [StatutCommande::Prete],
+        'terminees' => [StatutCommande::Livree, StatutCommande::Annulee, StatutCommande::Expiree],
+    ];
+
+    public function index(Request $request): View
+    {
+        $marchand = $request->user()->marchand;
+        Commande::expirerEnRetard();
+
+        $onglet = array_key_exists($request->input('onglet'), self::ONGLETS) ? $request->input('onglet') : 'a-traiter';
+        $statuts = array_map(fn ($s) => $s->value, self::ONGLETS[$onglet]);
+
+        $requete = Commande::where('marchand_id', $marchand->id)->whereIn('statut', $statuts)->withCount('lignes');
+        $commandes = $onglet === 'terminees'
+            ? $requete->latest('updated_at')->paginate(20)->withQueryString()
+            : $requete->oldest()->paginate(50)->withQueryString();
+
+        $compteurs = collect(self::ONGLETS)->map(fn ($s) => Commande::where('marchand_id', $marchand->id)
+            ->whereIn('statut', array_map(fn ($x) => $x->value, $s))->count());
+
+        return view('marchand.commandes.index', compact('commandes', 'onglet', 'compteurs'));
+    }
+
+    public function show(Request $request, Commande $commande): View
+    {
+        $this->autoriser($request, $commande);
+        $commande->expirerSiDepassee();
+        $commande->load(['lignes.marchandise.unite']);
+
+        return view('marchand.commandes.show', [
+            'commande' => $commande,
+            'scan' => $request->boolean('scan'),
+            'marchand' => $request->user()->marchand,
+        ]);
+    }
+
+    public function accepter(Request $request, Commande $commande): RedirectResponse
+    {
+        $this->autoriser($request, $commande);
+        if ($commande->statut !== StatutCommande::Nouvelle) {
+            return back()->with('erreur', 'Cette commande n\'est plus nouvelle.');
+        }
+        $commande->update(['statut' => StatutCommande::EnPreparation, 'acceptee_le' => now()]);
+
+        return redirect()->route('marchand.commandes.show', ['commande' => $commande->code, 'scan' => $request->boolean('scan') ?: null])
+            ->with('succes', 'Commande acceptée : préparez-la puis marquez-la prête.');
+    }
+
+    /** Prix des lignes libres et lignes indisponibles (CMD-09, RG-11). */
+    public function enregistrer(Request $request, Commande $commande): RedirectResponse
+    {
+        $this->autoriser($request, $commande);
+        abort_unless($commande->estOuverte(), 409);
+
+        $this->appliquerLignes($request, $commande);
+
+        if ($request->input('suite') === 'prete') {
+            return $this->prete($request, $commande);
+        }
+        if ($request->input('suite') === 'remettre') {
+            return $this->remettre($request, $commande);
+        }
+
+        return back()->with('succes', 'Prix et disponibilités enregistrés.');
+    }
+
+    public function prete(Request $request, Commande $commande): RedirectResponse
+    {
+        $this->autoriser($request, $commande);
+        $commande->load('lignes');
+        if (! in_array($commande->statut, [StatutCommande::Nouvelle, StatutCommande::EnPreparation], true)) {
+            return back()->with('erreur', 'Cette commande ne peut plus être marquée prête.');
+        }
+        if ($commande->aDesPrixManquants()) {
+            return back()->with('erreur', 'Fixez le prix de chaque ligne libre, ou cochez « Indisponible », avant de marquer la commande prête.');
+        }
+
+        $commande->update([
+            'statut' => StatutCommande::Prete,
+            'acceptee_le' => $commande->acceptee_le ?? now(),
+            'prete_le' => now(),
+            'total_final' => $commande->totalCalcule(),
+        ]);
+
+        return redirect()->route('marchand.commandes.show', ['commande' => $commande->code, 'scan' => $request->boolean('scan') ?: null])
+            ->with('succes', 'Commande prête. Le client la voit sur sa page de suivi.');
+    }
+
+    /** Remise au client : la vente est enregistrée et le stock diminue (RG-14). */
+    public function remettre(Request $request, Commande $commande): RedirectResponse
+    {
+        $this->autoriser($request, $commande);
+        $commande->load('lignes.marchandise');
+        if (! $commande->estOuverte()) {
+            return back()->with('erreur', 'Cette commande est déjà terminée.');
+        }
+        if ($commande->aDesPrixManquants()) {
+            return back()->with('erreur', 'Fixez le prix de chaque ligne libre avant de remettre la commande.');
+        }
+
+        DB::transaction(function () use ($commande) {
+            $total = $commande->totalCalcule();
+            $commande->update([
+                'statut' => StatutCommande::Livree,
+                'acceptee_le' => $commande->acceptee_le ?? now(),
+                'prete_le' => $commande->prete_le ?? now(),
+                'livree_le' => now(),
+                'total_final' => $total,
+            ]);
+
+            $vente = Vente::create([
+                'marchand_id' => $commande->marchand_id,
+                'commande_id' => $commande->id,
+                'origine' => Vente::COMMANDE,
+                'montant' => $total,
+                'vendu_le' => now(),
+            ]);
+
+            foreach ($commande->lignes->where('indisponible', false) as $ligne) {
+                $vente->lignes()->create([
+                    'marchandise_id' => $ligne->marchandise_id,
+                    'designation' => $ligne->designation,
+                    'quantite' => $ligne->quantite,
+                    'montant' => $ligne->montant ?? 0,
+                ]);
+                $ligne->marchandise?->retirerDuStock($ligne->quantite);
+            }
+        });
+
+        return redirect()->route('marchand.commandes.show', $commande->code)
+            ->with('succes', 'Commande remise. La vente est ajoutée à vos chiffres du jour.');
+    }
+
+    public function annuler(Request $request, Commande $commande): RedirectResponse
+    {
+        $this->autoriser($request, $commande);
+        $donnees = $request->validate(['motif' => ['required', 'string', 'max:200']], [
+            'motif.required' => 'Indiquez le motif de l\'annulation : le client le verra.',
+        ]);
+        if (! $commande->estOuverte()) {
+            return back()->with('erreur', 'Cette commande est déjà terminée.');
+        }
+
+        $commande->update([
+            'statut' => StatutCommande::Annulee,
+            'annulee_le' => now(),
+            'annulee_par' => 'marchand',
+            'motif_annulation' => $donnees['motif'],
+        ]);
+
+        return redirect()->route('marchand.commandes.show', $commande->code)->with('succes', 'Commande annulée.');
+    }
+
+    private function autoriser(Request $request, Commande $commande): void
+    {
+        abort_unless($commande->marchand_id === $request->user()->marchand->id, 404);
+    }
+
+    private function appliquerLignes(Request $request, Commande $commande): void
+    {
+        $donnees = $request->validate([
+            'lignes' => ['nullable', 'array'],
+            'lignes.*.prix_unitaire' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'lignes.*.indisponible' => ['nullable', 'boolean'],
+        ], [
+            'lignes.*.prix_unitaire.integer' => 'Saisissez un prix en francs, sans virgule.',
+        ]);
+
+        foreach ($commande->lignes as $ligne) {
+            $entree = $donnees['lignes'][$ligne->id] ?? [];
+            $ligne->indisponible = (bool) ($entree['indisponible'] ?? false);
+            if ($ligne->estLibre() && array_key_exists('prix_unitaire', $entree)) {
+                $ligne->prix_unitaire = $entree['prix_unitaire'] === null ? null : (int) $entree['prix_unitaire'];
+            }
+            $ligne->recalculer();
+            $ligne->save();
+        }
+
+        $commande->load('lignes');
+        $commande->update(['total_final' => $commande->aDesPrixManquants() ? null : $commande->totalCalcule()]);
+    }
+}

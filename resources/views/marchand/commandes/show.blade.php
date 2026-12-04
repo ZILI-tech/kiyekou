@@ -1,0 +1,182 @@
+@use('App\Enums\StatutCommande')
+@php
+    $statut = $commande->statut;
+    $ouverte = $commande->estOuverte();
+    $prixManquants = $commande->aDesPrixManquants();
+    $masquees = $commande->coordonneesMasquees();
+    $whatsapp = $commande->client_whatsapp ?: $commande->client_telephone;
+    $messageClient = 'Bonjour '.$commande->client_nom.", c'est ".$marchand->nom_commercial.' au marché, pour votre commande '.$commande->code.'.';
+    $modifiable = in_array($statut, [StatutCommande::Nouvelle, StatutCommande::EnPreparation], true);
+@endphp
+<x-layouts.marchand :titre="'Commande '.$commande->code" actif="commandes" :retour="route('marchand.commandes.index')">
+
+    {{-- Écran de retrait, après le scan du QR code (CMD-11) --}}
+    @if ($scan)
+        @switch($statut)
+            @case(StatutCommande::Prete)
+                <section class="mb-5 rounded-2xl bg-feuille p-5 text-white" aria-label="Retrait">
+                    <p class="text-sm font-semibold text-white/80">QR code reconnu</p>
+                    <p class="font-titre text-2xl font-bold">Commande prête : remettez-la au client</p>
+                    <p class="mt-1">{{ $commande->client_nom }}, {{ fcfa($commande->totalAffiche()) }} à encaisser.</p>
+                    <form method="post" action="{{ route('marchand.commandes.remettre', $commande->code) }}" class="mt-4">
+                        @csrf
+                        <button class="btn w-full bg-white text-lg text-feuille">Remettre au client</button>
+                    </form>
+                </section>
+                @break
+            @case(StatutCommande::Nouvelle)
+                <section class="mb-5 rounded-2xl bg-mais p-5" aria-label="Retrait">
+                    <p class="text-sm font-semibold">QR code reconnu</p>
+                    <p class="font-titre text-2xl font-bold">Cette commande n'est pas encore préparée</p>
+                    <p class="mt-1">Le client est là : préparez-la maintenant puis remettez-la.</p>
+                    <form method="post" action="{{ route('marchand.commandes.accepter', $commande->code) }}" class="mt-4">
+                        @csrf
+                        <input type="hidden" name="scan" value="1">
+                        <button class="btn btn-primaire w-full text-lg">Préparer maintenant</button>
+                    </form>
+                </section>
+                @break
+            @case(StatutCommande::EnPreparation)
+                <section class="mb-5 rounded-2xl bg-mais p-5" aria-label="Retrait">
+                    <p class="text-sm font-semibold">QR code reconnu</p>
+                    <p class="font-titre text-2xl font-bold">Préparation en cours</p>
+                    <p class="mt-1">{{ $prixManquants ? 'Fixez le prix des articles de la liste libre ci-dessous, puis remettez la commande.' : 'Quand tout est prêt, remettez la commande au client.' }}</p>
+                </section>
+                @break
+            @default
+                <section class="mb-5 rounded-2xl bg-white p-5" aria-label="Retrait">
+                    <p class="font-titre text-2xl font-bold">Commande {{ mb_strtolower($statut->libelle()) }}</p>
+                    <p class="mt-1 text-cendre">Il n'y a rien à remettre pour cette commande.</p>
+                </section>
+        @endswitch
+    @endif
+
+    <div class="flex items-start justify-between gap-3">
+        <div>
+            <h1 class="font-titre text-3xl font-extrabold tracking-wide">{{ $commande->code }}</h1>
+            <p class="text-cendre">Reçue {{ $commande->created_at->diffForHumans() }}</p>
+            @if ($ouverte && $commande->limite_retrait)
+                <p class="text-sm text-cendre">À retirer avant le {{ $commande->limite_retrait->translatedFormat('j F à H\hi') }}</p>
+            @endif
+        </div>
+        <span class="badge {{ $statut->ton() }} text-sm">{{ $statut->libelle() }}</span>
+    </div>
+
+    <section class="surface mt-4 p-4" aria-labelledby="titre-client">
+        <h2 id="titre-client" class="text-sm font-semibold text-cendre">Client</h2>
+        @if ($masquees)
+            <p class="mt-1">{{ $commande->client_nom }}</p>
+            <p class="text-sm text-cendre">Coordonnées masquées 30 jours après la remise.</p>
+        @else
+            <p class="mt-1 text-lg font-semibold">{{ $commande->client_nom }}</p>
+            <p class="text-cendre">{{ tel($commande->client_telephone) }}@if ($commande->client_quartier), {{ $commande->client_quartier }}@endif</p>
+            @if ($commande->heure_passage)<p class="mt-1"><span class="font-semibold">Passage :</span> {{ $commande->heure_passage }}</p>@endif
+            @if ($commande->note)<p class="mt-1 rounded-xl bg-voile p-3">« {{ $commande->note }} »</p>@endif
+            <div class="mt-3 grid grid-cols-2 gap-2">
+                <a href="tel:+{{ tel_international($commande->client_telephone) }}" class="btn btn-contour btn-sm"><x-icone nom="telephone" :taille="18" /> Appeler</a>
+                <a href="https://wa.me/{{ tel_international($whatsapp) }}?text={{ rawurlencode($messageClient) }}" target="_blank" rel="noopener" class="btn btn-contour btn-sm"><x-icone nom="message" :taille="18" /> WhatsApp</a>
+            </div>
+        @endif
+    </section>
+
+    @if ($statut === StatutCommande::Nouvelle && ! $scan)
+        <form method="post" action="{{ route('marchand.commandes.accepter', $commande->code) }}" class="mt-4">
+            @csrf
+            <button class="btn btn-primaire w-full">Accepter et préparer</button>
+        </form>
+    @endif
+
+    <section class="mt-5" aria-labelledby="titre-articles">
+        <h2 id="titre-articles" class="text-lg font-bold">Articles</h2>
+        @if ($modifiable)
+            <p class="text-sm text-cendre">Fixez le prix des articles de la liste libre. Cochez « Indisponible » pour ce que vous n'avez pas.</p>
+        @endif
+
+        <form method="post" action="{{ route('marchand.commandes.enregistrer', $commande->code) }}">
+            @csrf
+            @if ($scan)<input type="hidden" name="scan" value="1">@endif
+            <ul class="surface mt-2 divide-y divide-trait">
+                @foreach ($commande->lignes as $ligne)
+                    <li class="px-4 py-3">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p @class(['font-medium', 'text-cendre line-through' => $ligne->indisponible])>{{ $ligne->designation }}</p>
+                                <p class="text-sm text-cendre">
+                                    {{ qte_unite($ligne->quantite, $ligne->unite) }}
+                                    @if ($ligne->estLibre())<span class="badge badge-mais ml-1">Liste libre</span>@endif
+                                </p>
+                            </div>
+                            @if (! $ligne->estLibre() || ! $modifiable)
+                                <p class="text-right">
+                                    <span class="prix block">{{ $ligne->montant !== null ? fcfa($ligne->montant) : 'Prix à fixer' }}</span>
+                                    @if ($ligne->prix_unitaire !== null)<span class="text-sm text-cendre">{{ fcfa($ligne->prix_unitaire) }} l'unité</span>@endif
+                                </p>
+                            @endif
+                        </div>
+                        @if ($modifiable)
+                            <div class="mt-2 flex flex-wrap items-end gap-3">
+                                @if ($ligne->estLibre())
+                                    <div class="w-40">
+                                        <label for="prix-{{ $ligne->id }}" class="etiquette text-sm">Prix unitaire (F)</label>
+                                        <input id="prix-{{ $ligne->id }}" name="lignes[{{ $ligne->id }}][prix_unitaire]" type="number" min="0" step="1" inputmode="numeric"
+                                            value="{{ old('lignes.'.$ligne->id.'.prix_unitaire', $ligne->prix_unitaire) }}" class="champ">
+                                    </div>
+                                @endif
+                                <label class="case min-h-11 py-2 text-sm">
+                                    <input type="checkbox" name="lignes[{{ $ligne->id }}][indisponible]" value="1" @checked($ligne->indisponible)>
+                                    Indisponible
+                                </label>
+                            </div>
+                        @endif
+                    </li>
+                @endforeach
+                <li class="flex items-center justify-between bg-voile px-4 py-3">
+                    <span class="font-semibold">{{ $prixManquants ? 'Total sans la liste libre' : 'Total' }}</span>
+                    <span class="prix text-xl">{{ fcfa($commande->totalCalcule()) }}</span>
+                </li>
+            </ul>
+
+            @if ($modifiable)
+                <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                    <button name="suite" value="" class="btn btn-contour">Enregistrer les prix</button>
+                    @if ($scan)
+                        <button name="suite" value="remettre" class="btn btn-feuille">Enregistrer et remettre au client</button>
+                    @else
+                        <button name="suite" value="prete" class="btn btn-feuille">Marquer la commande prête</button>
+                    @endif
+                </div>
+            @endif
+        </form>
+    </section>
+
+    @if ($statut === StatutCommande::Prete && ! $scan)
+        <form method="post" action="{{ route('marchand.commandes.remettre', $commande->code) }}" class="mt-4">
+            @csrf
+            <button class="btn btn-feuille w-full">Remettre au client</button>
+            <p class="mt-1 text-center text-sm text-cendre">Scannez d'abord le QR code du client pour vérifier que c'est bien sa commande.</p>
+        </form>
+    @endif
+
+    @if ($ouverte)
+        <details class="mt-6 rounded-2xl bg-white p-4">
+            <summary class="cursor-pointer font-semibold text-piment">Annuler la commande</summary>
+            <form method="post" action="{{ route('marchand.commandes.annuler', $commande->code) }}" class="mt-3 grid gap-3" data-confirmer="Annuler la commande {{ $commande->code }} ?">
+                @csrf
+                <x-champ nom="motif" libelle="Motif, visible par le client" requis maxlength="200" placeholder="Rupture de stock, client injoignable…" />
+                <button class="btn btn-piment">Annuler la commande</button>
+            </form>
+        </details>
+    @else
+        <section class="mt-6 rounded-2xl bg-white p-4 text-[0.95rem]">
+            <h2 class="font-semibold">Historique</h2>
+            <ul class="mt-1 text-cendre">
+                <li>Reçue le {{ $commande->created_at->translatedFormat('j F à H\hi') }}</li>
+                @if ($commande->acceptee_le)<li>Acceptée le {{ $commande->acceptee_le->translatedFormat('j F à H\hi') }}</li>@endif
+                @if ($commande->prete_le)<li>Prête le {{ $commande->prete_le->translatedFormat('j F à H\hi') }}</li>@endif
+                @if ($commande->livree_le)<li>Remise le {{ $commande->livree_le->translatedFormat('j F à H\hi') }} : vente enregistrée</li>@endif
+                @if ($commande->annulee_le)<li>Annulée le {{ $commande->annulee_le->translatedFormat('j F à H\hi') }} par {{ $commande->annulee_par === 'client' ? 'le client' : 'vous' }}@if ($commande->motif_annulation) : {{ $commande->motif_annulation }}@endif</li>@endif
+                @if ($commande->expiree_le)<li>Expirée le {{ $commande->expiree_le->translatedFormat('j F à H\hi') }}</li>@endif
+            </ul>
+        </section>
+    @endif
+</x-layouts.marchand>

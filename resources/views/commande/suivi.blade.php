@@ -1,0 +1,125 @@
+@use('App\Enums\StatutCommande')
+@php
+    $statut = $commande->statut;
+    $etapes = [StatutCommande::Nouvelle, StatutCommande::EnPreparation, StatutCommande::Prete, StatutCommande::Livree];
+    $rang = array_search($statut, $etapes, true);
+    $marchand = $commande->marchand;
+    $lienSuivi = route('commande.suivi', $commande->code);
+    $partage = 'Ma commande '.$commande->code.' chez '.$marchand->nom_commercial.' : '.$lienSuivi;
+    $pastille = match ($statut) {
+        StatutCommande::Prete, StatutCommande::Livree => 'bg-feuille',
+        StatutCommande::Annulee => 'bg-piment',
+        StatutCommande::Expiree => 'bg-cendre',
+        default => 'bg-teinture',
+    };
+@endphp
+<x-layouts.public :titre="'Commande '.$commande->code" :recherche="false">
+    @if (session('nouvelle_commande'))
+        <div class="mb-4 rounded-xl border border-feuille/30 bg-feuille-pale px-4 py-3 text-feuille" role="status">
+            <p class="font-semibold">Commande envoyée à {{ $marchand->nom_commercial }}.</p>
+            <p>Gardez ce ticket : vous présenterez le QR code au retrait.</p>
+        </div>
+    @endif
+
+    <div data-suivi-statut="{{ route('commande.statut', $commande->code) }}" data-statut="{{ $statut->value }}">
+        {{-- Le ticket : l'objet que le client garde sur son téléphone et montre au marchand. --}}
+        <article class="ticket overflow-hidden" aria-labelledby="code-commande">
+            <div class="p-5 pb-4">
+                <p class="text-sm font-semibold">Ticket de commande</p>
+                <p id="code-commande" class="font-titre text-[2.6rem] font-extrabold leading-none tracking-wide">{{ $commande->code }}</p>
+                <p class="mt-2">Chez <strong>{{ $marchand->nom_commercial }}</strong></p>
+                <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 font-semibold">
+                    <span class="h-2.5 w-2.5 rounded-full {{ $pastille }}"></span>{{ $statut->libelle() }}
+                </p>
+            </div>
+            <div class="ticket-coupe"></div>
+            <div class="p-5 pt-6">
+                @if ($commande->estOuverte())
+                    <div id="qr-commande" class="ticket-qr mx-auto w-full max-w-[260px] rounded-2xl bg-white p-3" role="img" aria-label="QR code de la commande {{ $commande->code }}">{!! $qr !!}</div>
+                    <p class="mt-3 text-center">Présentez ce QR code au marchand.<br>Sans téléphone, donnez-lui le code <strong>{{ $commande->code }}</strong>.</p>
+                    <div class="mt-4 grid grid-cols-2 gap-2">
+                        <button type="button" class="btn btn-sm bg-white text-encre" data-telecharger-qr="#qr-commande" data-code="{{ $commande->code }}"><x-icone nom="telecharger" :taille="18" /> Enregistrer l'image</button>
+                        <a class="btn btn-sm bg-white text-encre" href="https://wa.me/?text={{ rawurlencode($partage) }}" target="_blank" rel="noopener"><x-icone nom="partager" :taille="18" /> Envoyer sur WhatsApp</a>
+                    </div>
+                @else
+                    <p class="text-center text-lg font-semibold">{{ $statut->explication() }}</p>
+                    @if ($commande->motif_annulation)
+                        <p class="mt-1 text-center">Motif du marchand : {{ $commande->motif_annulation }}</p>
+                    @endif
+                @endif
+            </div>
+        </article>
+
+        @if ($rang !== false)
+            <ol class="mt-5 grid grid-cols-4 gap-1 text-center text-sm" aria-label="Avancement de la commande">
+                @foreach ($etapes as $i => $etape)
+                    <li @if ($i === $rang) aria-current="step" @endif>
+                        <span @class(['mx-auto mb-1 block h-2 rounded-full', 'bg-teinture' => $i <= $rang, 'bg-trait' => $i > $rang])></span>
+                        <span @class(['font-semibold text-encre' => $i === $rang, 'text-cendre' => $i !== $rang])>{{ $etape->libelle() }}</span>
+                    </li>
+                @endforeach
+            </ol>
+            @if ($commande->estOuverte())
+                <p class="mt-3 font-medium">{{ $statut->explication() }}</p>
+            @endif
+        @endif
+
+        @if ($commande->estOuverte() && $commande->limite_retrait)
+            <p class="mt-1 text-cendre">À retirer avant le {{ $commande->limite_retrait->translatedFormat('l j F à H\hi') }}.</p>
+        @endif
+    </div>
+
+    <section class="surface mt-6 p-4" aria-labelledby="titre-retrait">
+        <h2 id="titre-retrait" class="font-semibold">{{ $commande->estOuverte() ? 'Où retirer' : 'Le marchand' }}</h2>
+        <p>{{ $marchand->nom_commercial }}, {{ $marchand->installation->libelle() }}</p>
+        <p class="text-cendre">{{ $marchand->emplacement() }}@if ($marchand->repere). {{ $marchand->repere }}@endif</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+            <a href="{{ $marchand->itineraireUrl() }}" class="btn btn-contour btn-sm" target="_blank" rel="noopener"><x-icone nom="itineraire" :taille="18" /> Itinéraire</a>
+            @if ($marchand->contact_public)
+                <a href="tel:+{{ tel_international($marchand->user->telephone) }}" class="btn btn-contour btn-sm"><x-icone nom="telephone" :taille="18" /> Appeler le marchand</a>
+            @endif
+        </div>
+    </section>
+
+    <section class="mt-6" aria-labelledby="titre-detail">
+        <h2 id="titre-detail" class="text-lg font-bold">Détail</h2>
+        <ul class="surface mt-2 divide-y divide-trait">
+            @foreach ($commande->lignes as $ligne)
+                <li class="flex items-start justify-between gap-3 px-4 py-3 {{ $ligne->indisponible ? 'text-cendre line-through' : '' }}">
+                    <span>
+                        <span class="font-medium">{{ $ligne->designation }}</span>
+                        <span class="block text-sm text-cendre">{{ qte_unite($ligne->quantite, $ligne->unite) }}
+                            @if ($ligne->indisponible) · indisponible @endif</span>
+                    </span>
+                    <span class="text-right">
+                        @if ($ligne->montant !== null)
+                            <span class="prix">{{ fcfa($ligne->montant) }}</span>
+                        @else
+                            <span class="text-sm text-cendre">Prix fixé par le marchand</span>
+                        @endif
+                    </span>
+                </li>
+            @endforeach
+            <li class="flex items-center justify-between gap-3 bg-voile px-4 py-3">
+                <span class="font-semibold">{{ $commande->total_final !== null ? 'Total' : 'Total estimé' }}</span>
+                <span class="prix text-xl">{{ fcfa($commande->totalAffiche()) }}</span>
+            </li>
+        </ul>
+        @if ($commande->total_final === null && $commande->lignes->contains(fn ($l) => $l->prix_unitaire === null))
+            <p class="mt-2 text-sm text-cendre">Le total final comprendra le prix des articles de votre liste libre.</p>
+        @endif
+    </section>
+
+    @if ($statut === StatutCommande::Nouvelle)
+        <form method="post" action="{{ route('commande.annuler', $commande->code) }}" class="mt-6" data-confirmer="Annuler la commande {{ $commande->code }} ? Le marchand sera prévenu.">
+            @csrf
+            <button class="btn btn-piment w-full">Annuler la commande</button>
+        </form>
+    @endif
+
+    @guest
+        <p class="mt-6 text-sm text-cendre">
+            Pour retrouver vos commandes plus tard, <a class="lien" href="{{ route('inscription') }}">créez un compte client</a> avec ce numéro de téléphone.
+        </p>
+    @endguest
+</x-layouts.public>

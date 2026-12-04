@@ -1,0 +1,56 @@
+<x-layouts.direction titre="Paramètres du marché" actif="parametres">
+    <x-slot:tete>@vite('resources/js/carte.js')</x-slot:tete>
+
+    <form method="post" action="{{ route('direction.parametres.update') }}" enctype="multipart/form-data" class="grid gap-5 lg:grid-cols-2">
+        @csrf
+        @method('PUT')
+
+        <section class="surface grid gap-4 p-5">
+            <h2 class="text-lg font-bold">Présentation</h2>
+            <x-champ nom="nom" libelle="Nom du marché" :valeur="$marche->nom" requis maxlength="120" />
+            <x-champ nom="ville" libelle="Ville" :valeur="$marche->ville" maxlength="80" />
+            <x-champ nom="presentation" libelle="Texte de présentation" type="textarea" :valeur="$marche->presentation" maxlength="2000" rows="5" />
+            <div class="grid gap-4 sm:grid-cols-2">
+                <x-champ nom="jours_ouverture" libelle="Jours d'ouverture" :valeur="$marche->jours_ouverture" maxlength="120" placeholder="Tous les jours, sauf le dimanche" />
+                <x-champ nom="horaires" libelle="Horaires" :valeur="$marche->horaires" maxlength="120" placeholder="De 6 h 30 à 18 h 30" />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <x-champ nom="telephone_contact" libelle="Téléphone de la direction" type="tel" :valeur="tel($marche->telephone_contact)" inputmode="tel" />
+                <x-champ nom="email_contact" libelle="E-mail de la direction" type="email" :valeur="$marche->email_contact" maxlength="120" />
+            </div>
+            <div>
+                <label for="photo" class="etiquette">Photo du marché <span class="font-normal text-cendre">(facultatif)</span></label>
+                <img id="apercu-marche" src="{{ photo_url($marche->photo) }}" alt="" @unless ($marche->photo) hidden @endunless class="mb-2 aspect-[16/7] w-full rounded-xl object-cover">
+                <input id="photo" name="photo" type="file" accept="image/*" data-compresser data-apercu="#apercu-marche" class="champ">
+            </div>
+        </section>
+
+        <div class="grid content-start gap-5">
+            <section class="surface overflow-hidden">
+                <div class="p-5 pb-3">
+                    <h2 class="text-lg font-bold">Position du marché</h2>
+                    <p class="text-cendre">Touchez le plan pour placer le centre du marché : les cartes s'ouvrent à cet endroit.</p>
+                    <button type="button" id="gps-marche" class="btn btn-contour btn-sm mt-2"><x-icone nom="position" :taille="18" /> Utiliser ma position</button>
+                    <p id="etat-marche" class="etat-gps mt-1 text-sm" aria-live="polite"></p>
+                </div>
+                <div data-carte="saisie" data-champ-lat="#latitude" data-champ-lng="#longitude" data-etat="#etat-marche" data-bouton="#gps-marche"
+                    data-centre-lat="{{ $marche->latitude }}" data-centre-lng="{{ $marche->longitude }}" data-zoom="{{ $marche->zoom }}" class="h-72 w-full bg-voile"></div>
+                <input type="hidden" id="latitude" name="latitude" value="{{ old('latitude', $marche->latitude) }}">
+                <input type="hidden" id="longitude" name="longitude" value="{{ old('longitude', $marche->longitude) }}">
+                <div class="p-5 pt-3">
+                    <x-champ nom="zoom" libelle="Niveau de zoom des cartes (12 à 19)" type="number" :valeur="$marche->zoom" requis min="12" max="19" class="max-w-xs" />
+                </div>
+            </section>
+
+            <section class="surface grid gap-4 p-5">
+                <h2 class="text-lg font-bold">Règles des commandes</h2>
+                <x-champ nom="delai_expiration_heures" libelle="Délai de retrait, en heures" type="number" :valeur="$marche->delai_expiration_heures" requis min="1" max="720"
+                    aide="Une commande non retirée dans ce délai passe « Expirée » (48 h proposé)." />
+                <x-champ nom="max_commandes_ouvertes" libelle="Commandes en cours par numéro de client" type="number" :valeur="$marche->max_commandes_ouvertes" requis min="1" max="50"
+                    aide="Limite les fausses commandes (3 proposé)." />
+            </section>
+
+            <div><button class="btn btn-primaire w-full sm:w-auto">Enregistrer les paramètres</button></div>
+        </div>
+    </form>
+</x-layouts.direction>

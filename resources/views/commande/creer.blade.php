@@ -1,0 +1,105 @@
+@php
+    $anciens = old('articles', []);
+    $config = [
+        'prix' => $articles->mapWithKeys(fn ($a) => [$a->id => $a->prix]),
+        'quantites' => $articles->mapWithKeys(fn ($a) => [
+            $a->id => (float) ($anciens[$a->id] ?? ($preselection === $a->id ? 1 : 0)),
+        ]),
+        'libres' => collect(old('libres', $libre !== '' ? [['designation' => $libre, 'quantite' => 1, 'unite' => '']] : []))
+            ->map(fn ($l) => ['designation' => (string) ($l['designation'] ?? ''), 'quantite' => $l['quantite'] ?? 1, 'unite' => (string) ($l['unite'] ?? '')])
+            ->values(),
+    ];
+    $heures = ['Dès que possible', 'Dans la matinée', 'Vers midi', "Dans l'après-midi", 'En fin de journée', 'Demain matin'];
+@endphp
+<x-layouts.public :titre="'Commander chez '.$marchand->nom_commercial" :retour="route('vitrine', $marchand)" :recherche="false">
+    <h1 class="text-[1.75rem] font-bold">Commander chez {{ $marchand->nom_commercial }}</h1>
+    <p class="text-cendre">{{ $marchand->emplacement() }}@if ($marchand->repere), {{ $marchand->repere }}@endif</p>
+
+    <form method="post" action="{{ route('commande.enregistrer', $marchand) }}" x-data="commande(@js($config))" class="mt-5 pb-28">
+        @csrf
+
+        @if ($articles->isNotEmpty())
+            <section aria-labelledby="titre-vitrine">
+                <h2 id="titre-vitrine" class="text-lg font-bold">Marchandises affichées</h2>
+                <p class="text-sm text-cendre">Choisissez les quantités. Le paiement se fait au retrait, chez le marchand.</p>
+                <ul class="surface mt-3 divide-y divide-trait">
+                    @foreach ($articles as $article)
+                        <li class="flex items-center gap-3 px-4 py-3" :class="quantites[{{ $article->id }}] > 0 && 'bg-mais-pale'">
+                            <div class="min-w-0 flex-1">
+                                <p class="font-medium leading-snug">{{ $article->designation }}</p>
+                                <p class="text-sm text-cendre"><span class="prix text-base text-encre">{{ fcfa($article->prix) }}</span> le {{ $article->unite->nom }}</p>
+                            </div>
+                            <div class="flex flex-none items-center gap-1">
+                                <button type="button" class="btn btn-contour h-11 w-11 p-0" @click="moins({{ $article->id }})" aria-label="Retirer un {{ $article->unite->nom }} de {{ $article->designation }}"><x-icone nom="moins" /></button>
+                                <label class="sr-only" for="qte-{{ $article->id }}">Quantité de {{ $article->designation }} ({{ $article->unite->nom }})</label>
+                                <input id="qte-{{ $article->id }}" name="articles[{{ $article->id }}]" type="number" min="0" step="any" inputmode="decimal"
+                                    x-model.number="quantites[{{ $article->id }}]" class="champ h-11 w-16 px-1 text-center font-semibold">
+                                <button type="button" class="btn btn-contour h-11 w-11 p-0" @click="plus({{ $article->id }})" aria-label="Ajouter un {{ $article->unite->nom }} de {{ $article->designation }}"><x-icone nom="plus" /></button>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
+        <section class="mt-6" aria-labelledby="titre-libre">
+            <h2 id="titre-libre" class="text-lg font-bold">Un article qui n'est pas affiché ?</h2>
+            <p class="text-sm text-cendre">Écrivez-le avec sa quantité. Le marchand fixera son prix en préparant votre commande.</p>
+
+            <template x-for="(ligne, index) in libres" :key="index">
+                <div class="surface mt-3 grid grid-cols-[1fr_5.5rem] gap-2 p-3 sm:grid-cols-[1fr_5.5rem_8rem_auto]">
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="etiquette" :for="'libre-designation-' + index">Article</label>
+                        <input data-libre-designation :id="'libre-designation-' + index" :name="'libres[' + index + '][designation]'" x-model="ligne.designation"
+                            class="champ" placeholder="ex. piment sec, charbon" maxlength="120">
+                    </div>
+                    <div>
+                        <label class="etiquette" :for="'libre-quantite-' + index">Quantité</label>
+                        <input :id="'libre-quantite-' + index" :name="'libres[' + index + '][quantite]'" x-model="ligne.quantite" type="number" min="0.1" step="any" inputmode="decimal" class="champ text-center">
+                    </div>
+                    <div>
+                        <label class="etiquette" :for="'libre-unite-' + index">Unité</label>
+                        <input :id="'libre-unite-' + index" :name="'libres[' + index + '][unite]'" x-model="ligne.unite" class="champ" placeholder="tas, bol, kg…" maxlength="40">
+                    </div>
+                    <div class="col-span-2 flex items-end sm:col-span-1">
+                        <button type="button" class="btn btn-piment btn-sm w-full" @click="retirerLibre(index)">Retirer</button>
+                    </div>
+                </div>
+            </template>
+            <button type="button" class="btn btn-contour mt-3 w-full" @click="ajouterLibre()"><x-icone nom="plus" /> Ajouter un article à la liste</button>
+            @error('articles')<p class="erreur">{{ $message }}</p>@enderror
+        </section>
+
+        <section class="mt-8 grid gap-4" aria-labelledby="titre-coordonnees">
+            <div>
+                <h2 id="titre-coordonnees" class="text-lg font-bold">Vos coordonnées</h2>
+                <p class="text-sm text-cendre">Le marchand les reçoit avec la commande pour pouvoir vous rappeler.</p>
+            </div>
+            <x-champ nom="client_nom" libelle="Votre nom" :valeur="$client['nom']" requis autocomplete="name" maxlength="80" />
+            <x-champ nom="client_telephone" libelle="Votre téléphone" type="tel" :valeur="$client['telephone']" requis inputmode="tel" autocomplete="tel" placeholder="90 12 34 56" />
+            <x-champ nom="client_whatsapp" libelle="Numéro WhatsApp" type="tel" inputmode="tel" aide="Si différent du téléphone." />
+            <x-champ nom="client_quartier" libelle="Votre quartier" maxlength="80" />
+            <div>
+                <label for="heure_passage" class="etiquette">Quand passez-vous ? <span class="font-normal text-cendre">(facultatif)</span></label>
+                <select id="heure_passage" name="heure_passage" class="champ">
+                    <option value="">Je ne sais pas encore</option>
+                    @foreach ($heures as $heure)
+                        <option @selected(old('heure_passage') === $heure)>{{ $heure }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <x-champ nom="note" libelle="Un mot pour le marchand" type="textarea" maxlength="500" rows="3" />
+        </section>
+
+        <div class="fixed inset-x-0 bottom-0 z-40 border-t border-trait bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 md:bottom-0">
+            <div class="mx-auto flex max-w-3xl items-center gap-3">
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm text-cendre"><span x-text="nombre"></span> article<span x-show="nombre > 1">s</span>, total estimé</p>
+                    <p class="prix text-xl" x-text="fcfa(total)"></p>
+                    <p class="text-xs text-cendre" x-show="avecLibres" x-cloak>+ prix des articles de la liste libre</p>
+                </div>
+                <button class="btn btn-mais flex-none" :disabled="nombre === 0">Valider la commande</button>
+            </div>
+        </div>
+    </form>
+</x-layouts.public>

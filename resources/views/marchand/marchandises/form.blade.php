@@ -1,0 +1,76 @@
+@php($existe = $marchandise->exists)
+<x-layouts.marchand :titre="$existe ? 'Modifier une marchandise' : 'Nouvelle marchandise'" actif="marchandises" :retour="route('marchand.marchandises.index')">
+    <h1 class="text-2xl font-bold">{{ $existe ? $marchandise->designation : 'Ajouter une marchandise' }}</h1>
+
+    <form method="post" action="{{ $existe ? route('marchand.marchandises.update', $marchandise) : route('marchand.marchandises.store') }}" enctype="multipart/form-data" class="mt-5 grid gap-4">
+        @csrf
+        @if ($existe) @method('PUT') @endif
+
+        <x-champ nom="designation" libelle="Désignation" :valeur="$marchandise->designation" requis maxlength="120" placeholder="Riz local, tomate fraîche, pagne wax…" />
+
+        <div>
+            <label for="categorie_id" class="etiquette">Catégorie</label>
+            <select id="categorie_id" name="categorie_id" class="champ" required>
+                <option value="">Choisir</option>
+                @foreach ($categories as $categorie)
+                    <optgroup label="{{ $categorie->libelle() }}">
+                        <option value="{{ $categorie->id }}" @selected((int) old('categorie_id', $marchandise->categorie_id ?? ($categoriesDuMarchand[0] ?? null)) === $categorie->id)>{{ $categorie->nom }}</option>
+                        @foreach ($categorie->enfants as $enfant)
+                            <option value="{{ $enfant->id }}" @selected((int) old('categorie_id', $marchandise->categorie_id) === $enfant->id)>{{ $categorie->nom }} : {{ $enfant->nom }}</option>
+                        @endforeach
+                    </optgroup>
+                @endforeach
+            </select>
+            @error('categorie_id')<p class="erreur">{{ $message }}</p>@enderror
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+            <x-champ nom="prix" libelle="Prix (F CFA)" type="number" :valeur="$marchandise->prix" requis min="1" step="1" inputmode="numeric" />
+            <div>
+                <label for="unite_id" class="etiquette">Unité</label>
+                <select id="unite_id" name="unite_id" class="champ" required>
+                    <option value="">Choisir</option>
+                    @foreach ($unites as $unite)
+                        <option value="{{ $unite->id }}" @selected((int) old('unite_id', $marchandise->unite_id) === $unite->id)>{{ $unite->nom }}</option>
+                    @endforeach
+                </select>
+                @error('unite_id')<p class="erreur">{{ $message }}</p>@enderror
+            </div>
+        </div>
+
+        <x-champ nom="quantite" :libelle="$marchand->installation->avecStock() ? 'Quantité en stock' : 'Quantité en stock (facultatif pour un étal)'" type="number"
+            :valeur="saisie($marchandise->quantite)" :requis="$marchand->installation->avecStock()" min="0" step="any" inputmode="decimal"
+            aide="La marchandise passe « Épuisée » quand le stock tombe à zéro." />
+
+        <x-champ nom="description" libelle="Description" type="textarea" :valeur="$marchandise->description" maxlength="500" rows="2" placeholder="Origine, qualité, taille…" />
+
+        <div>
+            <label for="photo" class="etiquette">Photo <span class="font-normal text-cendre">(facultatif)</span></label>
+            <div class="flex items-center gap-3">
+                <img id="apercu-marchandise" src="{{ photo_url($marchandise->photo) }}" alt="" @unless ($marchandise->photo) hidden @endunless class="h-16 w-16 rounded-xl object-cover">
+                <input id="photo" name="photo" type="file" accept="image/*" capture="environment" data-compresser data-apercu="#apercu-marchandise" class="champ">
+            </div>
+            @error('photo')<p class="erreur">{{ $message }}</p>@enderror
+        </div>
+
+        <div class="grid gap-2 sm:grid-cols-2">
+            <label class="case"><input type="checkbox" name="disponible" value="1" @checked(old('disponible', $marchandise->disponible ?? true))> Disponible aujourd'hui</label>
+            <label class="case"><input type="checkbox" name="visible" value="1" @checked(old('visible', $marchandise->visible ?? true))> Visible sur ma vitrine</label>
+        </div>
+
+        <div class="grid gap-2 sm:grid-cols-2">
+            <button class="btn btn-primaire">{{ $existe ? 'Enregistrer' : 'Ajouter à ma vitrine' }}</button>
+            @unless ($existe)
+                <button name="suite" value="autre" class="btn btn-contour">Ajouter et en saisir une autre</button>
+            @endunless
+        </div>
+    </form>
+
+    @if ($existe)
+        <form method="post" action="{{ route('marchand.marchandises.destroy', $marchandise) }}" class="mt-6" data-confirmer="Retirer « {{ $marchandise->designation }} » de votre vitrine ?">
+            @csrf
+            @method('DELETE')
+            <button class="btn btn-piment w-full"><x-icone nom="poubelle" :taille="18" /> Retirer de ma vitrine</button>
+        </form>
+    @endif
+</x-layouts.marchand>
