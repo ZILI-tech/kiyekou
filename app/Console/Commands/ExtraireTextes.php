@@ -11,7 +11,8 @@ use Symfony\Component\Finder\SplFileInfo;
  *
  * Les textes sont repérés dans le code : __('…'), trans_choice('…'), traduire_html('…'),
  * a_traduire('…'), TexteNotification::de('…'), les listes marquées @traduisible, et les messages
- * de validation de lang/fr. Les espaces direction et agent, qui restent en français, sont écartés.
+ * d'erreur de lang/fr/validation.php. Les espaces direction et agent, qui restent en français,
+ * sont écartés. Les textes sont rangés par écran, pour garder le contexte en traduisant.
  * À relancer après chaque changement de texte ; --verifier échoue si le fichier n'est pas à jour.
  */
 class ExtraireTextes extends Command
@@ -68,18 +69,17 @@ class ExtraireTextes extends Command
             }
         }
 
-        // Messages de validation, de connexion et de pagination : traduits ligne à ligne.
-        foreach (File::files(lang_path('fr')) as $fichier) {
-            $lignes = require $fichier->getPathname();
-            array_walk_recursive($lignes, function ($ligne) use (&$textes, $fichier) {
-                if (is_string($ligne) && $ligne !== '') {
-                    $textes[$ligne][] = 'lang/fr/'.$fichier->getFilename();
-                }
-            });
-        }
+        // Messages d'erreur des formulaires (lang/fr/validation.php) : traduits ligne à ligne.
+        $lignes = require lang_path('fr/validation.php');
+        array_walk_recursive($lignes, function ($ligne) use (&$textes) {
+            if (is_string($ligne) && $ligne !== '') {
+                $textes[$ligne][] = 'lang/fr/validation.php';
+            }
+        });
 
+        // Rangés par écran (premier fichier), puis par ordre alphabétique : le traducteur garde le contexte.
         $textes = array_map(fn ($chemins) => array_values(array_unique($chemins)), $textes);
-        ksort($textes, SORT_STRING | SORT_FLAG_CASE);
+        uksort($textes, fn ($a, $b) => [$textes[$a][0], mb_strtolower($a)] <=> [$textes[$b][0], mb_strtolower($b)]);
 
         foreach ($ignores as $ignore) {
             $this->warn("Texte avec une variable, non extrait : {$ignore}");

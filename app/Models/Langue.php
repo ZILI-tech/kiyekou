@@ -36,13 +36,18 @@ class Langue extends Model
         return $this->hasMany(Traduction::class);
     }
 
-    /** Langues proposées aux visiteurs, dans l'ordre choisi par la direction. */
+    /**
+     * Langues proposées aux visiteurs, dans l'ordre choisi par la direction. Le cache garde un simple
+     * tableau : Laravel refuse d'y relire des objets (cache.serializable_classes à false).
+     */
     public static function actives(): Collection
     {
         try {
-            return Cache::rememberForever('langues.actives', fn () => Schema::hasTable('langues')
-                ? static::where('actif', true)->orderBy('ordre')->orderBy('nom')->get(['id', 'code', 'nom'])
-                : new Collection);
+            $lignes = Cache::rememberForever('langues.actives', fn () => Schema::hasTable('langues')
+                ? static::where('actif', true)->orderBy('ordre')->orderBy('nom')->get(['id', 'code', 'nom'])->toArray()
+                : []);
+
+            return static::hydrate(is_array($lignes) ? $lignes : []);
         } catch (Throwable) {
             return new Collection;
         }

@@ -27,7 +27,8 @@
             <div class="p-5 pb-4">
                 <p class="text-sm font-semibold">{{ __('Ticket de commande') }}</p>
                 <p id="code-commande" class="font-titre text-[2.6rem] font-extrabold leading-none tracking-wide">{{ $commande->code }}</p>
-                <p class="mt-2">{{ traduire_html('Chez :nom', ['nom' => html('<strong>'.e($marchand->nom_commercial).'</strong>')]) }}</p>
+                {{-- « Chez Fati » : pas de « Chez » en double quand le nom commence déjà ainsi. --}}
+                <p class="mt-2">@if (str_starts_with(mb_strtolower($marchand->nom_commercial), 'chez '))<strong>{{ $marchand->nom_commercial }}</strong>@else{{ traduire_html('Chez :nom', ['nom' => html('<strong>'.e($marchand->nom_commercial).'</strong>')]) }}@endif</p>
                 <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 font-semibold">
                     <span class="h-2.5 w-2.5 rounded-full {{ $pastille }}"></span>{{ $commande->libelleClient() }}
                 </p>

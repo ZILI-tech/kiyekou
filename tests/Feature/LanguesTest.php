@@ -13,6 +13,7 @@ use App\Support\TexteNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Tests\CreeDesDonnees;
 use Tests\TestCase;
 
@@ -149,6 +150,24 @@ class LanguesTest extends TestCase
         $this->delete(route('direction.langues.destroy', $langue))->assertRedirect(route('direction.langues.index'));
         $this->assertSame([], Langue::codesActifs());
         $this->assertSame(0, Traduction::count());
+    }
+
+    /** Le cache relit des tableaux, pas des objets : Laravel refuse de désérialiser des classes (cache.serializable_classes). */
+    public function test_langues_et_traductions_se_relisent_depuis_un_vrai_cache(): void
+    {
+        config(['cache.default' => 'file']);
+        Cache::flush();
+        $langue = $this->langue();
+
+        $this->assertSame(['xx'], Langue::codesActifs());   // écrit dans le cache
+        $this->assertSame(['xx'], Langue::codesActifs());   // relu depuis le fichier
+        $this->assertSame('Langue d\'essai', Langue::actives()->first()->nom);
+        Traductions::lignes('xx');
+        $this->assertSame('Afɔ-xx', Traductions::lignes('xx')['Accueil']);
+
+        $langue->update(['actif' => false]);
+        $this->assertSame([], Langue::codesActifs());
+        Cache::flush();
     }
 
     public function test_la_liste_des_textes_est_a_jour(): void

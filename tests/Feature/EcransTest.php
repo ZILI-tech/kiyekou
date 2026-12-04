@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Categorie;
 use App\Models\Commande;
+use App\Models\Langue;
+use App\Models\Livraison;
 use App\Models\Marchand;
+use App\Models\Paiement;
 use App\Models\Panier;
 use App\Models\Plat;
 use App\Models\User;
@@ -141,6 +144,47 @@ class EcransTest extends TestCase
             $reponse = $this->get($export);
             $reponse->assertOk();
             $this->assertStringContainsString('text/csv', $reponse->headers->get('Content-Type'));
+        }
+    }
+
+    /** Lot 3 : paiement, livraison, suivi des prix, annonces, hors connexion, langues. */
+    public function test_ecrans_lot3(): void
+    {
+        $paiement = Paiement::where('statut', Paiement::REUSSI)->firstOrFail();
+        $livraisons = Livraison::orderBy('id')->get();
+        $this->verifier([
+            route('hors-connexion'),
+            route('commande.suivi', 'KYK-PAY456'), route('commande.suivi', 'KYK-KOM903'),
+            route('commande.suivi', 'KYK-LIV777'), route('commande.suivi', 'KYK-LIV888'), route('commande.suivi', 'KYK-LIV999'),
+            route('paiement.attente', $paiement), route('paiement.etat', $paiement),
+            route('recherche', ['q' => 'riz', 'tri' => 'kilo']),
+            route('assistant', ['budget' => 3000, 'plat' => 'riz-sauce-tomate', 'personnes' => 6]),
+        ]);
+
+        // Livreur : ses livraisons, celle à prendre et la sienne en route.
+        $this->actingAs($this->utilisateur('97001122'));
+        $this->verifier(array_merge([route('livreur.index'), route('notifications')], $livraisons->map(fn ($l) => route('livreur.show', $l))->all()));
+        $this->actingAs($this->utilisateur('97003344'));
+        $this->get(route('livreur.show', $livraisons->firstWhere('statut', Livraison::EN_ROUTE)))->assertNotFound();
+
+        // Marchands : argent des ventes en ligne, annonces, commande payée et commande à livrer.
+        $this->actingAs($this->utilisateur('91000003'));
+        $this->verifier([route('marchand.argent'), route('marchand.annonces'), route('marchand.commandes.show', 'KYK-LIV772'), route('marchand.commandes.show', 'KYK-ABL901')]);
+        $this->actingAs($this->utilisateur('91000004'));
+        $this->get(route('marchand.commandes.show', 'KYK-KOM903'))->assertOk()->assertSee('remboursé');
+
+        // Direction : argent, livraisons, prix, annonces, langues, paramètres du lot 3.
+        $this->actingAs($this->utilisateur('90000001'));
+        $langue = Langue::firstOrFail();
+        $this->verifier([
+            route('direction.paiements.index'), route('direction.reversements.index'), route('direction.remboursements.index'),
+            route('direction.livraisons.index'), route('direction.livraisons.index', ['onglet' => 'livrees']), route('direction.livraisons.index', ['onglet' => 'annulees']),
+            route('direction.prix.index'), route('direction.annonces.index'), route('direction.annonces.create'),
+            route('direction.langues.index'), route('direction.langues.textes', $langue), route('direction.langues.textes', [$langue, 'filtre' => 'tous', 'q' => 'panier']),
+            route('direction.listes.index', 'quartiers'), route('direction.listes.create', 'quartiers'),
+        ]);
+        foreach ([route('direction.paiements.export'), route('direction.reversements.export'), route('direction.prix.export'), route('direction.langues.export', $langue)] as $export) {
+            $this->assertStringContainsString('text/csv', $this->get($export)->assertOk()->headers->get('Content-Type'));
         }
     }
 

@@ -2,13 +2,11 @@
 <x-layouts.livreur :titre="__('Livraison')" :retour="route('livreur.index')">
     <section class="surface p-4" aria-labelledby="titre-client">
         <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-                <p class="text-sm text-cendre">{{ $livraison->quartier?->nom }}</p>
-                <h1 id="titre-client" class="text-2xl font-bold leading-tight">{{ $livraison->client_nom }}</h1>
-                <p>{{ $livraison->adresse }}</p>
-            </div>
+            <p class="text-sm text-cendre">{{ $livraison->quartier?->nom }}</p>
             <span class="badge {{ $livraison->ton() }} flex-none">{{ $livraison->libelleStatut() }}</span>
         </div>
+        <h1 id="titre-client" class="text-2xl font-bold leading-tight">{{ $livraison->client_nom }}</h1>
+        <p class="text-lg leading-snug">{{ $livraison->adresse }}</p>
         @if ($mienne)
             <div class="mt-3 grid grid-cols-2 gap-2">
                 <a href="tel:+{{ tel_international($livraison->client_telephone) }}" class="btn btn-contour btn-sm"><x-icone nom="telephone" :taille="18" /> {{ __('Appeler le client') }}</a>

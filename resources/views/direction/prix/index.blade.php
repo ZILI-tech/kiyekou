@@ -62,19 +62,19 @@
                                 <text x="{{ $courbe['gauche'] }}" y="{{ $courbe['hauteur'] - 4 }}" class="fill-cendre text-[10px]">{{ $courbe['points'][0]['semaine'] }}</text>
                                 <text x="{{ $courbe['droite'] }}" y="{{ $courbe['hauteur'] - 4 }}" text-anchor="end" class="fill-cendre text-[10px]">{{ end($courbe['points'])['semaine'] }}</text>
                                 <g x-show="actif !== null" x-cloak>
-                                    <line :x1="point()?.x" :x2="point()?.x" y1="{{ 6 }}" y2="{{ $courbe['bas'] }}" stroke="var(--color-encre)" stroke-width="1" vector-effect="non-scaling-stroke" />
+                                    <line :x1="point()?.x ?? 0" :x2="point()?.x ?? 0" y1="{{ 6 }}" y2="{{ $courbe['bas'] }}" stroke="var(--color-encre)" stroke-width="1" vector-effect="non-scaling-stroke" />
                                 </g>
                             </svg>
                             <div x-show="actif !== null && point()" x-cloak class="pointer-events-none absolute top-0 z-10 rounded-xl border border-trait bg-white px-3 py-2 text-sm shadow-sm"
                                 :style="position()">
-                                <template x-if="point()?.moyenne !== null">
+                                <template x-if="point() && point().moyenne !== null">
                                     <div>
                                         <p class="prix text-base" x-text="fcfa(point().moyenne)"></p>
                                         <p class="text-cendre">de <span x-text="fcfa(point().min)"></span> à <span x-text="fcfa(point().max)"></span></p>
                                         <p class="text-cendre">semaine du <span x-text="point().semaine"></span></p>
                                     </div>
                                 </template>
-                                <template x-if="point()?.moyenne === null">
+                                <template x-if="point() && point().moyenne === null">
                                     <p class="text-cendre">Pas de relevé la semaine du <span x-text="point().semaine"></span></p>
                                 </template>
                             </div>
