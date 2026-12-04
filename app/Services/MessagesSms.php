@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\StatutMarchand;
 use App\Models\Annonce;
 use App\Models\Commande;
+use App\Models\Livraison;
 use App\Models\Marchand;
 use App\Models\Marche;
 use App\Models\Paiement;
@@ -89,6 +90,19 @@ class MessagesSms
     {
         return 'KIYèKOU : la direction du marché vous a reversé '.fcfa($r->montant).' ('.$r->libelleMoyen().') pour vos ventes payées en ligne.'
             .' Détail dans votre espace, « Mon argent ».';
+    }
+
+    public static function livraisonEnRoute(Livraison $l): string
+    {
+        $livreur = $l->livreur;
+
+        return 'KIYèKOU : votre commande '.$l->code().' est en route avec '.$livreur?->prenoms.' ('.tel($livreur?->telephone).').'
+            .' Donnez-lui le code '.$l->code_remise.' à la réception. Frais : '.fcfa($l->frais).'.';
+    }
+
+    public static function livraisonAnnulee(Livraison $l): string
+    {
+        return 'KIYèKOU : la livraison de votre commande '.$l->code().' est annulée ('.$l->motif_annulation.'). Vous pouvez la retirer au marché.';
     }
 
     public static function annonce(Annonce $a): string

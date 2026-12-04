@@ -39,6 +39,7 @@
     </div>
 
     @include('partials.paiement', ['code' => $panier->code])
+    @include('partials.livraison-ticket', ['livraison' => $panier->commandes->first()?->livraison])
 
     @if ($panier->origine === 'assistant' && $panier->plat)
         <p class="mt-4 flex items-start gap-2 text-cendre"><x-icone nom="budget" :taille="20" class="mt-0.5 flex-none" /><span>Composé avec l'assistant budget : {{ mb_strtolower($panier->plat->nom) }}@if ($panier->budget), budget {{ fcfa($panier->budget) }}@endif.</span></p>
@@ -54,10 +55,10 @@
                         <p class="text-sm text-cendre">{{ $m->installation->libelle() }}@if ($m->emplacement()), {{ $m->emplacement() }}@endif</p>
                         @if ($m->repere)<p class="text-sm text-cendre">{{ $m->repere }}</p>@endif
                     </div>
-                    <span class="badge {{ $commande->statut->ton() }} flex-none">{{ $commande->statut->libelle() }}</span>
+                    <span class="badge {{ $commande->statut->ton() }} flex-none">{{ $commande->libelleClient() }}</span>
                 </header>
                 <div class="px-4 pt-3">
-                    <p class="font-medium">{{ $commande->statut->explication() }}</p>
+                    <p class="font-medium">{{ $commande->explicationClient() }}</p>
                     @if ($commande->motif_annulation)<p class="text-sm">Motif du marchand : {{ $commande->motif_annulation }}</p>@endif
                     @if ($commande->expireBientot())
                         <p class="mt-1 font-semibold text-piment">À retirer avant le {{ $commande->limite_retrait->translatedFormat('l j F à H\hi') }}.</p>

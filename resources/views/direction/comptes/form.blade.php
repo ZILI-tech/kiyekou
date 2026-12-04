@@ -7,8 +7,9 @@
             <div class="grid gap-2 sm:grid-cols-2">
                 <label class="case"><input type="radio" name="role" value="agent" @checked(old('role', 'agent') === 'agent')> Agent recenseur</label>
                 <label class="case"><input type="radio" name="role" value="direction" @checked(old('role') === 'direction')> Direction du marché</label>
+                <label class="case"><input type="radio" name="role" value="livreur" @checked(old('role') === 'livreur')> Livreur</label>
             </div>
-            <p class="aide mt-1">Un agent inscrit et corrige les fiches des marchands. La direction a accès à tout.</p>
+            <p class="aide mt-1">Un agent inscrit et corrige les fiches des marchands. Un livreur prend les livraisons à domicile et les apporte aux clients. La direction a accès à tout.</p>
         </fieldset>
         <x-champ nom="nom" libelle="Nom" requis maxlength="60" />
         <x-champ nom="prenoms" libelle="Prénoms" maxlength="80" />

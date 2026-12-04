@@ -44,7 +44,7 @@ class CompteController extends Controller
             'nom' => ['required', 'string', 'max:60'],
             'prenoms' => ['nullable', 'string', 'max:80'],
             'telephone' => ['required', 'digits:8', 'unique:users,telephone'],
-            'role' => ['required', Rule::in([Role::Direction->value, Role::Agent->value])],
+            'role' => ['required', Rule::in([Role::Direction->value, Role::Agent->value, Role::Livreur->value])],
         ], ['telephone.unique' => 'Ce numéro a déjà un compte.']);
 
         $code = MarchandFormulaire::codeAleatoire();

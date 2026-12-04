@@ -8,6 +8,7 @@ use App\Models\Categorie;
 use App\Models\Journal;
 use App\Models\Marchandise;
 use App\Models\Marche;
+use App\Models\QuartierLivraison;
 use App\Models\Secteur;
 use App\Models\TypeCommerce;
 use App\Models\Unite;
@@ -30,6 +31,7 @@ class ReferentielController extends Controller
         'types' => ['modele' => TypeCommerce::class, 'titre' => 'Types de commerce', 'nouveau' => 'Nouveau type', 'compte' => 'marchands'],
         'zones' => ['modele' => Zone::class, 'titre' => 'Zones du marché', 'nouveau' => 'Nouvelle zone', 'compte' => 'marchands'],
         'unites' => ['modele' => Unite::class, 'titre' => 'Unités de vente', 'nouveau' => 'Nouvelle unité', 'compte' => 'marchandises'],
+        'quartiers' => ['modele' => QuartierLivraison::class, 'titre' => 'Quartiers de livraison', 'nouveau' => 'Nouveau quartier', 'compte' => 'livraisons'],
     ];
 
     public function index(string $liste): View
@@ -40,7 +42,7 @@ class ReferentielController extends Controller
         $elements = $modele::query()
             ->withCount($config['compte'])
             ->when($liste === 'categories', fn ($q) => $q->with('parent'))
-            ->when($liste === 'zones', fn ($q) => $q->where('marche_id', Marche::courant()->id))
+            ->when(in_array($liste, ['zones', 'quartiers'], true), fn ($q) => $q->where('marche_id', Marche::courant()->id))
             ->ranges()
             ->get();
 
@@ -71,7 +73,7 @@ class ReferentielController extends Controller
         $config = $this->config($liste);
         $donnees = $request->validate($this->regles($liste));
         $element = new $config['modele']($this->preparer($request, $liste, $donnees));
-        if ($liste === 'zones') {
+        if (in_array($liste, ['zones', 'quartiers'], true)) {
             $element->marche_id = Marche::courant()->id;
         }
         $element->actif = true;
@@ -141,6 +143,10 @@ class ReferentielController extends Controller
                 'premiere_necessite' => ['nullable', 'boolean'],
             ],
             'types' => ['famille' => ['required', Rule::enum(FamilleType::class)]],
+            'quartiers' => [
+                'frais' => ['required', 'integer', 'min:0', 'max:100000'],
+                'description' => ['nullable', 'string', 'max:200'],
+            ],
             'unites' => [
                 'abreviation' => ['required', 'string', 'max:20'],
                 'quantite_base' => ['nullable', 'numeric', 'min:0.001', 'max:100000'],

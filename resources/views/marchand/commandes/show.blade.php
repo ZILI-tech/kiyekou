@@ -8,6 +8,8 @@
     $messageClient = 'Bonjour '.$commande->client_nom.", c'est ".$marchand->nom_commercial.' au marché, pour votre commande '.$commande->code.'.';
     $modifiable = in_array($statut, [StatutCommande::Nouvelle, StatutCommande::EnPreparation], true);
     $payee = $commande->estPayee();
+    $livraison = $commande->livraison?->estEnCours() ? $commande->livraison : null;
+    $remettreA = $livraison ? __('Remettre au livreur') : 'Remettre au client';
 @endphp
 <x-layouts.marchand :titre="'Commande '.$commande->code" actif="commandes" :retour="route('marchand.commandes.index')">
 
@@ -17,7 +19,7 @@
             @case(StatutCommande::Prete)
                 <section class="mb-5 rounded-2xl bg-feuille p-5 text-white" aria-label="Retrait">
                     <p class="text-sm font-semibold text-white/80">QR code reconnu</p>
-                    <p class="font-titre text-2xl font-bold">Commande prête : remettez-la au client</p>
+                    <p class="font-titre text-2xl font-bold">{{ $livraison ? __('Commande prête : remettez-la au livreur') : 'Commande prête : remettez-la au client' }}</p>
                     @if ($payee)
                         <p class="mt-1 text-lg font-semibold">{{ __(':client : déjà payée en ligne, ne demandez rien.', ['client' => $commande->client_nom]) }}</p>
                     @else
@@ -25,7 +27,7 @@
                     @endif
                     <form method="post" action="{{ route('marchand.commandes.remettre', $commande->code) }}" class="mt-4">
                         @csrf
-                        <button class="btn w-full bg-white text-lg text-feuille">Remettre au client</button>
+                        <button class="btn w-full bg-white text-lg text-feuille">{{ $remettreA }}</button>
                     </form>
                 </section>
                 @break
@@ -80,6 +82,22 @@
             @foreach ($commande->remboursements as $remboursement)
                 <p class="mt-1 text-sm">{{ __('Le client sera remboursé de :montant (:motif).', ['montant' => fcfa($remboursement->montant), 'motif' => mb_strtolower($remboursement->libelleMotif())]) }}</p>
             @endforeach
+        </section>
+    @endif
+
+    {{-- Livraison à domicile (lot 3) : la commande se remet au livreur du marché. --}}
+    @if ($livraison)
+        <section class="mt-3 rounded-2xl border-2 border-teinture/30 bg-voile p-4" aria-labelledby="titre-livraison">
+            <h2 id="titre-livraison" class="flex items-center gap-2 font-bold"><x-icone nom="livraison" /> {{ __('Livraison à domicile') }}</h2>
+            @if ($livraison->livreur)
+                <p class="mt-1">{{ __('À remettre à :livreur, livreur du marché.', ['livreur' => $livraison->livreur->nom_complet]) }}</p>
+                <a href="tel:+{{ tel_international($livraison->livreur->telephone) }}" class="btn btn-contour btn-sm mt-2 bg-white"><x-icone nom="telephone" :taille="18" /> {{ __('Appeler le livreur') }}</a>
+            @else
+                <p class="mt-1">{{ __('Aucun livreur ne l\'a encore prise. Préparez la commande : vous serez prévenu quand un livreur viendra la chercher.') }}</p>
+            @endif
+            @unless ($payee)
+                <p class="mt-2 text-sm">{{ __('Le livreur vous paie la commande quand il la récupère : :montant.', ['montant' => fcfa($commande->totalCalcule())]) }}</p>
+            @endunless
         </section>
     @endif
 
@@ -184,7 +202,7 @@
     @if ($statut === StatutCommande::Prete && ! $scan)
         <form method="post" action="{{ route('marchand.commandes.remettre', $commande->code) }}" class="mt-4">
             @csrf
-            <button class="btn btn-feuille w-full">Remettre au client</button>
+            <button class="btn btn-feuille w-full">{{ $remettreA }}</button>
             <p class="mt-1 text-center text-sm text-cendre">Scannez d'abord le QR code du client pour vérifier que c'est bien sa commande.</p>
         </form>
     @endif

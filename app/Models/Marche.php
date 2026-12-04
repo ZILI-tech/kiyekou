@@ -12,7 +12,7 @@ class Marche extends Model
         'nom', 'ville', 'presentation', 'photo', 'jours_ouverture', 'horaires',
         'latitude', 'longitude', 'zoom', 'telephone_contact', 'email_contact',
         'delai_expiration_heures', 'max_commandes_ouvertes', 'delai_prix_jours', 'alerte_expiration_heures',
-        'sms_evenements', 'paiement_en_ligne', 'commission_paiement',
+        'sms_evenements', 'paiement_en_ligne', 'commission_paiement', 'livraison_active',
     ];
 
     protected function casts(): array
@@ -28,6 +28,7 @@ class Marche extends Model
             'sms_evenements' => 'array',
             'paiement_en_ligne' => 'boolean',
             'commission_paiement' => 'float',
+            'livraison_active' => 'boolean',
         ];
     }
 

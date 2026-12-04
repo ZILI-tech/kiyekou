@@ -7,11 +7,13 @@ use App\Models\Commande;
 use App\Models\Marchand;
 use App\Models\Panier;
 use App\Notifications\CommandeAnnuleeParClient;
+use App\Services\Livraisons;
 use App\Services\MessagesSms;
 use App\Services\Paiements;
 use App\Services\PriseDeCommande;
 use App\Services\Sms;
 use App\Support\CodeCommande;
+use App\Support\MesTickets;
 use App\Support\PanierSession;
 use App\Support\QrCode;
 use Illuminate\Http\JsonResponse;
@@ -48,6 +50,7 @@ class CommandeController extends Controller
             'preselection' => $request->integer('article') ?: null,
             'libre' => trim((string) $request->input('libre', '')),
             'panier' => PanierSession::nombre(),
+            'quartiers' => Livraisons::quartiers(),
             'client' => [
                 'nom' => old('client_nom', $user?->nom_complet ?? ''),
                 'telephone' => old('client_telephone', $user?->telephone ?? ''),
@@ -69,9 +72,18 @@ class CommandeController extends Controller
             ]);
         }
         PriseDeCommande::verifierClient($donnees['client_telephone']);
+        $choixLivraison = Livraisons::valider($request);
 
-        $commande = DB::transaction(fn () => PriseDeCommande::creer($marchand, $lignes, $donnees, $request->user()?->id));
+        $commande = DB::transaction(function () use ($marchand, $lignes, $donnees, $request, $choixLivraison) {
+            $commande = PriseDeCommande::creer($marchand, $lignes, $donnees, $request->user()?->id);
+            if ($choixLivraison) {
+                Livraisons::creer(collect([$commande]), $choixLivraison, $donnees);
+            }
+
+            return $commande;
+        });
         PriseDeCommande::prevenirMarchand($commande);
+        MesTickets::ajouter($commande->code);
 
         return redirect()->route('commande.suivi', $commande->code)->with('nouvelle_commande', true);
     }
@@ -82,7 +94,7 @@ class CommandeController extends Controller
         $marchand = $request->user()?->marchand;
 
         if ($panier) {
-            $panier->load(['commandes.lignes', 'commandes.marchand.zone', 'commandes.marchand.user', 'plat']);
+            $panier->load(['commandes.lignes', 'commandes.marchand.zone', 'commandes.marchand.user', 'plat', 'commandes.livraison.quartier', 'commandes.livraison.livreur', 'commandes.livraison.commandes.lignes']);
             $panier->commandes->each->expirerSiDepassee();
 
             // Le marchand qui scanne le QR code du panier arrive sur sa propre commande.
@@ -95,6 +107,7 @@ class CommandeController extends Controller
                 'panier' => $panier,
                 'qr' => QrCode::svg(route('commande.suivi', $panier->code)),
                 'etatPaiement' => Paiements::etatPourTicket($panier),
+                'voirCode' => $this->voirCode($request, [$panier->code], $panier->client_id),
             ]);
         }
 
@@ -105,12 +118,13 @@ class CommandeController extends Controller
             return redirect()->route('marchand.commandes.show', ['commande' => $commande->code, 'scan' => 1]);
         }
 
-        $commande->load(['lignes', 'marchand.zone', 'panier', 'paiement']);
+        $commande->load(['lignes', 'marchand.zone', 'panier', 'paiement', 'livraison.quartier', 'livraison.livreur', 'livraison.commandes.lignes']);
 
         return view('commande.suivi', [
             'commande' => $commande,
             'qr' => QrCode::svg(route('commande.suivi', $commande->code)),
             'etatPaiement' => Paiements::etatPourTicket($commande),
+            'voirCode' => $this->voirCode($request, array_filter([$commande->code, $commande->panier?->code]), $commande->client_id),
         ]);
     }
 
@@ -159,10 +173,18 @@ class CommandeController extends Controller
             'annulee_par' => 'client',
         ]);
         Paiements::ajuster($commande);
+        Livraisons::suivre($commande->livraison);
         $commande->marchand->user->notify(new CommandeAnnuleeParClient($commande));
         Sms::envoyer($commande->marchand->user->telephone, MessagesSms::annuleeParClient($commande), 'commande_annulee');
 
         return back()->with('succes', 'Commande '.$commande->code.' annulée. Le marchand a été prévenu.');
+    }
+
+    /** Le code de remise de la livraison : seulement sur le téléphone ou le compte qui a commandé. */
+    private function voirCode(Request $request, array $codes, ?int $clientId): bool
+    {
+        return collect($codes)->contains(fn (string $code) => MesTickets::contient($code))
+            || ($clientId !== null && $request->user()?->id === $clientId);
     }
 
     /** @return array{0: ?Commande, 1: ?Panier} */

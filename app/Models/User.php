@@ -66,6 +66,7 @@ class User extends Authenticatable
             Role::Agent => route('agent.index'),
             Role::Marchand => route('marchand.tableau'),
             Role::Client => route('client.compte'),
+            Role::Livreur => route('livreur.index'),
         };
     }
 }

@@ -20,6 +20,7 @@
                     <th scope="col">Nom</th>
                     @if ($liste === 'types')<th scope="col">Famille</th>@endif
                     @if ($liste === 'unites')<th scope="col">Abréviation</th><th scope="col">Équivaut à</th>@endif
+                    @if ($liste === 'quartiers')<th scope="col" class="text-right">Frais</th>@endif
                     @if ($liste === 'categories')<th scope="col">Première nécessité</th>@endif
                     <th scope="col" class="text-right">Utilisée par</th>
                     <th scope="col">État</th>
@@ -39,10 +40,11 @@
                         </td>
                         @if ($liste === 'types')<td>{{ $element->famille->libelle() }}</td>@endif
                         @if ($liste === 'unites')<td>{{ $element->abreviation }}</td><td>{{ $element->equivalence() ?? '–' }}</td>@endif
+                        @if ($liste === 'quartiers')<td class="text-right tabular-nums">{{ fcfa($element->frais) }}</td>@endif
                         @if ($liste === 'categories')<td>{{ $element->premiere_necessite ? 'Oui' : '' }}</td>@endif
                         <td class="text-right tabular-nums">
                             @php($n = $element->{$config['compte'].'_count'})
-                            {{ $n }} {{ $config['compte'] === 'marchandises' ? 'marchandise' : 'marchand' }}{{ $n > 1 ? 's' : '' }}
+                            {{ $n }} {{ match ($config['compte']) { 'marchandises' => 'marchandise', 'livraisons' => 'livraison', default => 'marchand' } }}{{ $n > 1 ? 's' : '' }}
                         </td>
                         <td>
                             <span class="badge {{ $element->actif ? 'badge-feuille' : 'badge-cendre' }}">{{ $element->actif ? 'Active' : 'Désactivée' }}</span>

@@ -76,6 +76,17 @@
                     aide="Pour couvrir les frais de l'agrégateur (souvent 2 à 3 %). 0 : le marché les prend à sa charge." />
             </section>
 
+            <section id="livraison" class="surface grid gap-3 p-5" aria-labelledby="titre-livraison">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="titre-livraison" class="text-lg font-bold">Livraison à domicile</h2>
+                    <a href="{{ route('direction.listes.index', 'quartiers') }}" class="lien text-sm">Quartiers et frais</a>
+                </div>
+                <label class="case">
+                    <input type="checkbox" name="livraison_active" value="1" @checked(old('livraison_active', $marche->livraison_active))>
+                    <span>Proposer la livraison à domicile <span class="block text-sm text-cendre">Le client choisit son quartier ; un livreur du marché récupère les commandes et les lui apporte.</span></span>
+                </label>
+            </section>
+
             <section class="surface grid gap-3 p-5" aria-labelledby="titre-sms">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 id="titre-sms" class="text-lg font-bold">SMS</h2>

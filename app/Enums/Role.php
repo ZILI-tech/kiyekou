@@ -8,6 +8,7 @@ enum Role: string
     case Agent = 'agent';
     case Marchand = 'marchand';
     case Client = 'client';
+    case Livreur = 'livreur';
 
     public function libelle(): string
     {
@@ -16,6 +17,7 @@ enum Role: string
             self::Agent => 'Agent recenseur',
             self::Marchand => 'Marchand',
             self::Client => 'Client',
+            self::Livreur => 'Livreur',
         };
     }
 }

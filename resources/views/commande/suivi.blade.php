@@ -29,7 +29,7 @@
                 <p id="code-commande" class="font-titre text-[2.6rem] font-extrabold leading-none tracking-wide">{{ $commande->code }}</p>
                 <p class="mt-2">Chez <strong>{{ $marchand->nom_commercial }}</strong></p>
                 <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 font-semibold">
-                    <span class="h-2.5 w-2.5 rounded-full {{ $pastille }}"></span>{{ $statut->libelle() }}
+                    <span class="h-2.5 w-2.5 rounded-full {{ $pastille }}"></span>{{ $commande->libelleClient() }}
                 </p>
             </div>
             <div class="ticket-coupe"></div>
@@ -42,7 +42,7 @@
                         <a class="btn btn-sm bg-white text-encre" href="https://wa.me/?text={{ rawurlencode($partage) }}" target="_blank" rel="noopener"><x-icone nom="partager" :taille="18" /> Envoyer sur WhatsApp</a>
                     </div>
                 @else
-                    <p class="text-center text-lg font-semibold">{{ $statut->explication() }}</p>
+                    <p class="text-center text-lg font-semibold">{{ $commande->explicationClient() }}</p>
                     @if ($commande->motif_annulation)
                         <p class="mt-1 text-center">Motif du marchand : {{ $commande->motif_annulation }}</p>
                     @endif
@@ -60,7 +60,7 @@
                 @endforeach
             </ol>
             @if ($commande->estOuverte())
-                <p class="mt-3 font-medium">{{ $statut->explication() }}</p>
+                <p class="mt-3 font-medium">{{ $commande->explicationClient() }}</p>
             @endif
         @endif
 
@@ -75,6 +75,7 @@
     </div>
 
     @include('partials.paiement', ['code' => $commande->code])
+    @include('partials.livraison-ticket', ['livraison' => $commande->livraison])
 
     <section class="surface mt-6 p-4" aria-labelledby="titre-retrait">
         <h2 id="titre-retrait" class="font-semibold">{{ $commande->estOuverte() ? 'Où retirer' : 'Le marchand' }}</h2>

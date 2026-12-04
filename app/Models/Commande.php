@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\StatutCommande;
 use App\Notifications\CommandeExpiree;
+use App\Services\Livraisons;
 use App\Services\Paiements;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,7 @@ class Commande extends Model
         'client_quartier', 'heure_passage', 'note', 'statut', 'total_estime', 'total_final',
         'limite_retrait', 'acceptee_le', 'prete_le', 'livree_le', 'annulee_le', 'expiree_le',
         'annulee_par', 'motif_annulation', 'panier_id', 'alerte_expiration_le',
-        'paiement_id', 'montant_paye', 'payee_le',
+        'paiement_id', 'montant_paye', 'payee_le', 'livraison_id',
     ];
 
     protected function casts(): array
@@ -74,9 +75,37 @@ class Commande extends Model
         return $this->belongsTo(Paiement::class);
     }
 
+    public function livraison(): BelongsTo
+    {
+        return $this->belongsTo(Livraison::class);
+    }
+
     public function remboursements(): HasMany
     {
         return $this->hasMany(Remboursement::class);
+    }
+
+    /** État montré au client : une commande remise au livreur n'est pas encore livrée chez lui. */
+    public function libelleClient(): string
+    {
+        if ($this->livraison && $this->statut === StatutCommande::Livree && $this->livraison->statut !== Livraison::LIVREE) {
+            return __('Remise au livreur');
+        }
+
+        return $this->statut->libelle();
+    }
+
+    public function explicationClient(): string
+    {
+        if ($this->livraison && $this->livraison->estEnCours()) {
+            return match ($this->statut) {
+                StatutCommande::Prete => __('Votre commande est prête : le livreur va la chercher.'),
+                StatutCommande::Livree => __('Le livreur a récupéré votre commande.'),
+                default => $this->statut->explication(),
+            };
+        }
+
+        return $this->statut->explication();
     }
 
     /** Payée en ligne (Mixx by Yas ou Flooz) : rien à encaisser au retrait. */
@@ -137,6 +166,7 @@ class Commande extends Model
             $this->marchand?->user?->notify(new CommandeExpiree($this));
             // Payée en ligne puis jamais retirée : le client est remboursé.
             Paiements::ajuster($this);
+            Livraisons::suivre($this->livraison);
         }
     }
 

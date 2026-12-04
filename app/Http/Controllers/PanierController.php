@@ -7,8 +7,10 @@ use App\Models\Marchandise;
 use App\Models\Marche;
 use App\Models\Panier;
 use App\Models\Plat;
+use App\Services\Livraisons;
 use App\Services\PriseDeCommande;
 use App\Support\CodeCommande;
+use App\Support\MesTickets;
 use App\Support\PanierSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,6 +38,7 @@ class PanierController extends Controller
             'origine' => $contenu['origine'],
             'budget' => $contenu['budget'],
             'plat' => $contenu['plat_id'] ? Plat::find($contenu['plat_id']) : null,
+            'quartiers' => Livraisons::quartiers(),
             'client' => [
                 'nom' => old('client_nom', $user?->nom_complet ?? ''),
                 'telephone' => old('client_telephone', $user?->telephone ?? ''),
@@ -117,9 +120,10 @@ class PanierController extends Controller
             return redirect()->route('panier')->with('erreur', 'Votre panier est vide.');
         }
         PriseDeCommande::verifierClient($client['client_telephone']);
+        $choixLivraison = Livraisons::valider($request);
 
         $contenu = PanierSession::contenu();
-        $panier = DB::transaction(function () use ($groupes, $client, $contenu, $request) {
+        $panier = DB::transaction(function () use ($groupes, $client, $contenu, $request, $choixLivraison) {
             $panier = Panier::create($client + [
                 'code' => CodeCommande::generer(),
                 'marche_id' => Marche::courant()->id,
@@ -138,12 +142,16 @@ class PanierController extends Controller
                 );
                 PriseDeCommande::creer($groupe['marchand'], $lignes, $client, $request->user()?->id, $panier);
             }
+            if ($choixLivraison) {
+                Livraisons::creer($panier->commandes()->get(), $choixLivraison, $client);
+            }
 
             return $panier;
         });
 
         $panier->load('commandes.marchand.user')->commandes->each(fn ($commande) => PriseDeCommande::prevenirMarchand($commande));
         PanierSession::vider();
+        MesTickets::ajouter($panier->code);
 
         return redirect()->route('commande.suivi', $panier->code)->with('nouvelle_commande', true);
     }

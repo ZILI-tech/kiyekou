@@ -55,6 +55,7 @@ class ParametreController extends Controller
         ]);
         unset($donnees['photo']);
         $donnees['paiement_en_ligne'] = $request->boolean('paiement_en_ligne');
+        $donnees['livraison_active'] = $request->boolean('livraison_active');
         $donnees['commission_paiement'] = (float) ($donnees['commission_paiement'] ?? $marche->commission_paiement ?? 0);
         $donnees['sms_evenements'] = array_values($donnees['sms_evenements'] ?? []);
 
@@ -63,7 +64,7 @@ class ParametreController extends Controller
             $donnees['photo'] = Images::stocker($request->file('photo'), 'marche', 1600);
         }
 
-        $suivis = ['nom', 'delai_expiration_heures', 'max_commandes_ouvertes', 'delai_prix_jours', 'alerte_expiration_heures', 'sms_evenements', 'paiement_en_ligne', 'commission_paiement'];
+        $suivis = ['nom', 'delai_expiration_heures', 'max_commandes_ouvertes', 'delai_prix_jours', 'alerte_expiration_heures', 'sms_evenements', 'paiement_en_ligne', 'commission_paiement', 'livraison_active'];
         $avant = $marche->only($suivis);
         $marche->update($donnees);
         Journal::ecrire('parametres', $marche, 'Paramètres du marché mis à jour', $avant, $marche->only($suivis));

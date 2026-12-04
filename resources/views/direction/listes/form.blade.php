@@ -56,7 +56,12 @@
             </fieldset>
         @endif
 
-        @if (in_array($liste, ['categories', 'secteurs', 'zones'], true))
+        @if ($liste === 'quartiers')
+            <x-champ nom="frais" libelle="Frais de livraison (F)" type="number" :valeur="$element->frais" requis min="0" max="100000" step="25" class="max-w-xs"
+                aide="Payés par le client au livreur, à la livraison." />
+        @endif
+
+        @if (in_array($liste, ['categories', 'secteurs', 'zones', 'quartiers'], true))
             <x-champ nom="description" libelle="Description" :valeur="$element->description" maxlength="200" />
         @endif
 

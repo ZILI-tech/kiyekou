@@ -12,6 +12,7 @@ use App\Http\Controllers\CategorieController;
 use App\Http\Controllers\CommandeController;
 use App\Http\Controllers\CompteClientController;
 use App\Http\Controllers\Direction;
+use App\Http\Controllers\Livreur;
 use App\Http\Controllers\Marchand;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaiementController;
@@ -140,6 +141,18 @@ Route::middleware(['auth', 'role:agent,direction'])->prefix('agent')->name('agen
 });
 
 /*
+| Livreurs : livraisons à domicile (lot 3)
+*/
+Route::middleware(['auth', 'role:livreur'])->prefix('livreur')->name('livreur.')->group(function () {
+    Route::get('/', [Livreur\LivraisonController::class, 'index'])->name('index');
+    Route::get('/livraisons/{livraison}', [Livreur\LivraisonController::class, 'show'])->name('show');
+    Route::post('/livraisons/{livraison}/prendre', [Livreur\LivraisonController::class, 'prendre'])->name('prendre');
+    Route::post('/livraisons/{livraison}/rendre', [Livreur\LivraisonController::class, 'liberer'])->name('liberer');
+    Route::post('/livraisons/{livraison}/livrer', [Livreur\LivraisonController::class, 'livrer'])->middleware('throttle:10,1')->name('livrer');
+    Route::post('/livraisons/{livraison}/note', [Livreur\LivraisonController::class, 'note'])->name('note');
+});
+
+/*
 | Espace direction du marché
 */
 Route::middleware(['auth', 'role:direction'])->prefix('direction')->name('direction.')->group(function () {
@@ -227,4 +240,9 @@ Route::middleware(['auth', 'role:direction'])->prefix('direction')->name('direct
     Route::post('/reversements', [Direction\ReversementController::class, 'store'])->name('reversements.store');
     Route::get('/remboursements', [Direction\RemboursementController::class, 'index'])->name('remboursements.index');
     Route::post('/remboursements/{remboursement}', [Direction\RemboursementController::class, 'effectuer'])->name('remboursements.effectuer');
+
+    // Lot 3 : livraisons à domicile.
+    Route::get('/livraisons', [Direction\LivraisonController::class, 'index'])->name('livraisons.index');
+    Route::post('/livraisons/{livraison}/attribuer', [Direction\LivraisonController::class, 'attribuer'])->name('livraisons.attribuer');
+    Route::post('/livraisons/{livraison}/annuler', [Direction\LivraisonController::class, 'annuler'])->name('livraisons.annuler');
 });

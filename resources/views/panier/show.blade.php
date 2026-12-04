@@ -122,6 +122,10 @@
                 <x-champ nom="note" libelle="Un mot pour les marchands" type="textarea" maxlength="500" rows="3" />
             </section>
 
+            <section class="mt-8">
+                @include('partials.choix-livraison')
+            </section>
+
             <div class="fixed inset-x-0 bottom-0 z-40 border-t border-trait bg-white px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
                 <div class="mx-auto flex max-w-3xl items-center justify-between gap-3">
                     <div class="min-w-0">

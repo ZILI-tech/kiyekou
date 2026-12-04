@@ -6,10 +6,12 @@ use App\Enums\Role;
 use App\Enums\StatutCommande;
 use App\Http\Controllers\Controller;
 use App\Models\Commande;
+use App\Models\Livraison;
 use App\Models\Signalement;
 use App\Models\User;
 use App\Models\Vente;
 use App\Notifications\SignalementRecu;
+use App\Services\Livraisons;
 use App\Services\MessagesSms;
 use App\Services\Paiements;
 use App\Services\Sms;
@@ -52,7 +54,7 @@ class CommandeController extends Controller
     {
         $this->autoriser($request, $commande);
         $commande->expirerSiDepassee();
-        $commande->load(['lignes.marchandise.unite', 'panier', 'paiement', 'remboursements']);
+        $commande->load(['lignes.marchandise.unite', 'panier', 'paiement', 'remboursements', 'livraison.livreur', 'livraison.quartier']);
 
         return view('marchand.commandes.show', [
             'commande' => $commande,
@@ -125,6 +127,11 @@ class CommandeController extends Controller
         if ($commande->aDesPrixManquants()) {
             return back()->with('erreur', 'Fixez le prix de chaque ligne libre avant de remettre la commande.');
         }
+        // Livraison à domicile : la commande se remet au livreur qui a pris la livraison.
+        $livraison = $commande->livraison;
+        if ($livraison && $livraison->estEnCours() && $livraison->statut === Livraison::A_PRENDRE) {
+            return back()->with('erreur', __('Aucun livreur n\'a encore pris cette livraison : gardez la commande, il vous préviendra.'));
+        }
 
         DB::transaction(function () use ($commande) {
             $total = $commande->totalCalcule();
@@ -159,6 +166,8 @@ class CommandeController extends Controller
             Paiements::crediter($commande);
         });
 
+        Livraisons::suivre($commande->livraison);
+
         return redirect()->route('marchand.commandes.show', $commande->code)
             ->with('succes', $commande->estPayee()
                 ? 'Commande remise. Payée en ligne : la direction vous reversera '.fcfa(Paiements::netPaye($commande)).'.'
@@ -182,6 +191,7 @@ class CommandeController extends Controller
             'motif_annulation' => $donnees['motif'],
         ]);
         Paiements::ajuster($commande);
+        Livraisons::suivre($commande->livraison);
         Sms::envoyer($commande->client_telephone, MessagesSms::annuleeParMarchand($commande->load('marchand')), 'commande_annulee');
 
         return redirect()->route('marchand.commandes.show', $commande->code)->with('succes', 'Commande annulée.');
