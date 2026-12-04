@@ -12,10 +12,10 @@ enum StatutMarchand: string
     public function libelle(): string
     {
         return match ($this) {
-            self::EnAttente => 'En attente de validation',
-            self::Actif => 'Actif',
-            self::Refuse => 'Refusé',
-            self::Suspendu => 'Suspendu',
+            self::EnAttente => __('En attente de validation'),
+            self::Actif => __('Actif'),
+            self::Refuse => __('Refusé'),
+            self::Suspendu => __('Suspendu'),
         };
     }
 

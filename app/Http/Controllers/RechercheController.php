@@ -128,7 +128,7 @@ class RechercheController extends Controller
         $q = trim((string) $request->input('q', ''));
         $saisie = implode(' ', Texte::mots($q));
         if ($saisie === '') {
-            return response()->json(['titre' => 'Recherches fréquentes', 'suggestions' => Recherche::frequentes(6)
+            return response()->json(['titre' => __('Recherches fréquentes'), 'suggestions' => Recherche::frequentes(6)
                 ->map(fn (Recherche $r) => ['texte' => $r->libelle, 'type' => 'frequente', 'url' => route('recherche', ['q' => $r->libelle])])
                 ->values()]);
         }

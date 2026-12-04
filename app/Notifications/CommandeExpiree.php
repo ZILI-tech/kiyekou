@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Commande;
+use App\Support\TexteNotification;
 use Illuminate\Notifications\Notification;
 
 class CommandeExpiree extends Notification
@@ -19,7 +20,7 @@ class CommandeExpiree extends Notification
         return [
             'type' => 'commande_expiree',
             'code' => $this->commande->code,
-            'message' => "La commande {$this->commande->code} a expiré : elle n'a pas été retirée dans le délai.",
+            ...TexteNotification::de('La commande :code a expiré : elle n\'a pas été retirée dans le délai.', ['code' => $this->commande->code]),
             'lien' => route('marchand.commandes.show', $this->commande->code, false),
         ];
     }

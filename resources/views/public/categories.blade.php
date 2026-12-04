@@ -1,6 +1,6 @@
-<x-layouts.public titre="Catégories" actif="categories">
-    <h1 class="text-3xl font-bold">Catégories</h1>
-    <p class="mt-1 text-cendre">Choisissez un rayon pour voir ses boutiques et ses étals.</p>
+<x-layouts.public :titre="__('Catégories')" actif="categories">
+    <h1 class="text-3xl font-bold">{{ __('Catégories') }}</h1>
+    <p class="mt-1 text-cendre">{{ __('Choisissez un rayon pour voir ses boutiques et ses étals.') }}</p>
 
     <ul class="mt-5 grid gap-3">
         @foreach ($categories as $categorie)
@@ -11,7 +11,7 @@
                         <span class="flex items-center gap-2">
                             <span class="font-semibold">{{ $categorie->nom }}</span>
                             @if ($categorie->premiere_necessite)
-                                <span class="badge badge-mais">Première nécessité</span>
+                                <span class="badge badge-mais">{{ __('Première nécessité') }}</span>
                             @endif
                         </span>
                         @if ($categorie->enfants->isNotEmpty())
@@ -20,7 +20,7 @@
                     </span>
                     <span class="flex-none text-right text-sm text-cendre">
                         <span class="block font-titre text-lg font-bold text-encre">{{ $categorie->nombre_marchands }}</span>
-                        {{ $categorie->nombre_marchands > 1 ? 'marchands' : 'marchand' }}
+                        {{ trans_choice('marchand|marchands', $categorie->nombre_marchands) }}
                     </span>
                 </a>
             </li>

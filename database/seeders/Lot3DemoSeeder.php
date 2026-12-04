@@ -7,6 +7,7 @@ use App\Enums\StatutCommande;
 use App\Models\Annonce;
 use App\Models\AnnonceLecture;
 use App\Models\Commande;
+use App\Models\Langue;
 use App\Models\Livraison;
 use App\Models\Marchand;
 use App\Models\Marche;
@@ -49,6 +50,18 @@ class Lot3DemoSeeder extends Seeder
         $this->livraisonEtLivreurs();
         $this->paiements();
         $this->livraisons();
+        $this->langues();
+    }
+
+    /**
+     * Langues du marché, à traduire par la direction : ajoutées mais pas encore proposées aux visiteurs.
+     * Aucune traduction n'est inventée ici ; la direction renomme chaque langue dans sa propre graphie.
+     */
+    private function langues(): void
+    {
+        foreach ([['kdh', 'Tem (kotokoli)'], ['kbp', 'Kabiyè'], ['ee', 'Éwé']] as $i => [$code, $nom]) {
+            Langue::firstOrCreate(['code' => $code], ['nom' => $nom, 'actif' => false, 'ordre' => $i + 1]);
+        }
     }
 
     /** Quartiers de Sokodé desservis, et deux livreurs (code secret 123456). */

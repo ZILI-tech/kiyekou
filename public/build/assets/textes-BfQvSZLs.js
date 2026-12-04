@@ -1,0 +1,1 @@
+var e=(e,t={})=>Object.entries(t).reduce((e,[t,n])=>e.replaceAll(`:${t}`,n),window.KIYEKOU_TEXTES?.[e]??e);export{e as t};

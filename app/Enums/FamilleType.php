@@ -10,8 +10,8 @@ enum FamilleType: string
     public function libelle(): string
     {
         return match ($this) {
-            self::Vente => 'Mode de vente',
-            self::Statut => 'Statut',
+            self::Vente => __('Mode de vente'),
+            self::Statut => __('Statut'),
         };
     }
 }

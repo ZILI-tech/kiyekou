@@ -2,7 +2,7 @@
     <x-slot:tete>@vite('resources/js/carte.js')</x-slot:tete>
 
     @unless ($marchand->estActif())
-        <p class="mb-4 rounded-xl bg-mais-pale px-4 py-3 font-medium">Aperçu : cette vitrine n'est pas encore visible des clients ({{ mb_strtolower($marchand->statut->libelle()) }}).</p>
+        <p class="mb-4 rounded-xl bg-mais-pale px-4 py-3 font-medium">{{ __('Aperçu : cette vitrine n\'est pas encore visible des clients (:statut).', ['statut' => mb_strtolower($marchand->statut->libelle())]) }}</p>
     @endunless
 
     <section class="flex items-start gap-4">
@@ -29,18 +29,18 @@
     <section class="surface mt-5 overflow-hidden" aria-labelledby="titre-emplacement">
         <div data-carte="point" data-lat="{{ $marchand->latitude }}" data-lng="{{ $marchand->longitude }}"
             data-pictogramme="{{ $marchand->categories->first()?->pictogramme }}" class="h-48 w-full bg-voile"
-            role="img" aria-label="Emplacement de {{ $marchand->nom_commercial }} sur le plan du marché"></div>
+            role="img" aria-label="{{ __('Emplacement de :nom sur le plan du marché', ['nom' => $marchand->nom_commercial]) }}"></div>
         <div class="p-4">
-            <h2 id="titre-emplacement" class="font-semibold">Où le trouver</h2>
+            <h2 id="titre-emplacement" class="font-semibold">{{ __('Où le trouver') }}</h2>
             <p>{{ $marchand->emplacement() }}</p>
             @if ($marchand->repere)<p class="text-cendre">{{ $marchand->repere }}</p>@endif
             @if ($marchand->jours_presence)
-                <p class="mt-2 text-sm"><span class="font-semibold">Présence :</span> {{ $marchand->joursLisibles() }}@if ($marchand->horaires), {{ $marchand->horaires }}@endif</p>
+                <p class="mt-2 text-sm"><span class="font-semibold">{{ __('Présence :') }}</span> {{ $marchand->joursLisibles() }}@if ($marchand->horaires), {{ $marchand->horaires }}@endif</p>
             @endif
             <div class="mt-3 flex flex-wrap gap-2">
-                <a href="{{ $marchand->itineraireUrl() }}" class="btn btn-contour btn-sm" target="_blank" rel="noopener"><x-icone nom="itineraire" :taille="18" /> Itinéraire</a>
+                <a href="{{ $marchand->itineraireUrl() }}" class="btn btn-contour btn-sm" target="_blank" rel="noopener"><x-icone nom="itineraire" :taille="18" /> {{ __('Itinéraire') }}</a>
                 @if ($marchand->contact_public)
-                    <a href="tel:+{{ tel_international($marchand->user->telephone) }}" class="btn btn-contour btn-sm"><x-icone nom="telephone" :taille="18" /> Appeler</a>
+                    <a href="tel:+{{ tel_international($marchand->user->telephone) }}" class="btn btn-contour btn-sm"><x-icone nom="telephone" :taille="18" /> {{ __('Appeler') }}</a>
                     @if ($marchand->whatsapp)
                         <a href="https://wa.me/{{ tel_international($marchand->whatsapp) }}" class="btn btn-contour btn-sm" target="_blank" rel="noopener"><x-icone nom="message" :taille="18" /> WhatsApp</a>
                     @endif
@@ -51,8 +51,8 @@
 
     <section class="mt-6" aria-labelledby="titre-marchandises">
         <div class="flex items-baseline justify-between gap-3">
-            <h2 id="titre-marchandises" class="text-xl font-bold">Marchandises</h2>
-            <span class="text-sm text-cendre">Prix affichés par le marchand</span>
+            <h2 id="titre-marchandises" class="text-xl font-bold">{{ __('Marchandises') }}</h2>
+            <span class="text-sm text-cendre">{{ __('Prix affichés par le marchand') }}</span>
         </div>
 
         @forelse ($marchandises as $nomCategorie => $articles)
@@ -66,31 +66,31 @@
                         <div class="min-w-0 flex-1">
                             <p class="font-medium">{{ $article->designation }}</p>
                             @if (! $article->disponible)
-                                <span class="badge badge-cendre">Épuisé</span>
+                                <span class="badge badge-cendre">{{ __('Épuisé') }}</span>
                             @elseif ($article->description)
                                 <p class="text-sm text-cendre">{{ $article->description }}</p>
                             @endif
                         </div>
                         <p class="text-right">
                             <span class="prix block text-lg">{{ fcfa($article->prix) }}</span>
-                            <span class="text-sm text-cendre">le {{ $article->unite->nom }}</span>
+                            <span class="text-sm text-cendre">{{ __('le :unite', ['unite' => $article->unite->nom]) }}</span>
                             @if ($reference = $article->prixReferenceTexte())
                                 <span class="block text-sm font-semibold text-encre">{{ $reference }}</span>
                             @endif
                             @if ($article->disponible && $article->prixAConfirmer())
-                                <span class="badge badge-mais mt-1">Prix à confirmer</span>
+                                <span class="badge badge-mais mt-1">{{ __('Prix à confirmer') }}</span>
                             @endif
                         </p>
                     </li>
                 @endforeach
             </ul>
         @empty
-            <p class="mt-3 rounded-2xl bg-voile p-4">Ce marchand n'a pas encore affiché ses marchandises. Vous pouvez quand même lui commander ce qu'il vend avec une liste libre.</p>
+            <p class="mt-3 rounded-2xl bg-voile p-4">{{ __('Ce marchand n\'a pas encore affiché ses marchandises. Vous pouvez quand même lui commander ce qu\'il vend avec une liste libre.') }}</p>
         @endforelse
 
         @if ($marchand->je_vends_aussi)
             <div class="mt-4 rounded-2xl bg-voile p-4">
-                <p class="font-semibold">Vend aussi</p>
+                <p class="font-semibold">{{ __('Vend aussi') }}</p>
                 <p>{{ $marchand->je_vends_aussi }}</p>
             </div>
         @endif
@@ -98,7 +98,7 @@
 
     @if ($marchand->estActif())
         <div class="sticky bottom-20 z-10 mt-6 md:bottom-4">
-            <a href="{{ route('commande.creer', $marchand) }}" class="btn btn-mais w-full text-lg shadow-lg">Commander chez {{ $marchand->nom_commercial }}</a>
+            <a href="{{ route('commande.creer', $marchand) }}" class="btn btn-mais w-full text-lg shadow-lg">{{ __('Commander chez :nom', ['nom' => $marchand->nom_commercial]) }}</a>
         </div>
     @endif
 </x-layouts.public>

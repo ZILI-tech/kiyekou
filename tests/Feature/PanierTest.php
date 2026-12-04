@@ -70,7 +70,7 @@ class PanierTest extends TestCase
             ->assertRedirect(route('marchand.commandes.show', ['commande' => $commandeAma->code, 'scan' => 1]));
         $this->get(route('commande.suivi', $panier->code))
             ->assertRedirect(route('marchand.commandes.show', ['commande' => $commandeAma->code, 'scan' => 1]));
-        $this->get(route('marchand.commandes.show', $commandeAma->code))->assertOk()->assertSee('Commande d\'un panier', false)->assertSee($panier->code);
+        $this->get(route('marchand.commandes.show', $commandeAma->code))->assertOk()->assertSee('Commande d\'un panier')->assertSee($panier->code);
 
         // Un marchand absent du panier ne voit ni commande ni client.
         $this->actingAs($autre->user);

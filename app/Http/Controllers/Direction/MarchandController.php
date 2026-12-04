@@ -105,7 +105,7 @@ class MarchandController extends Controller
     {
         $marchand->update(['emplacement_a_valider' => false]);
         Journal::ecrire('emplacement', $marchand, 'Nouvel emplacement de « '.$marchand->nom_commercial.' » validé');
-        $marchand->user->notify(new InscriptionTraitee($marchand, 'Votre nouvel emplacement est validé.'));
+        $marchand->user->notify(new InscriptionTraitee($marchand, a_traduire('Votre nouvel emplacement est validé.')));
 
         return back()->with('succes', 'Nouvel emplacement validé.');
     }

@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { t } from './textes';
 
 /*
  * Cartes Leaflet + fonds OpenStreetMap (gratuits, sans clé).
@@ -63,7 +64,7 @@ document.querySelectorAll('[data-carte="plan"]').forEach((element) => {
                 .bindPopup(
                     `<strong>${echapper(p.nom)}</strong><br>${details}` +
                         (p.statut_libelle ? `<br>${echapper(p.statut_libelle)}` : '') +
-                        `<br><a href="${p.url}">Voir la fiche</a>`,
+                        `<br><a href="${p.url}">${echapper(t('Voir la fiche'))}</a>`,
                 )
                 .addTo(couche);
             bornes.push([p.lat, p.lng]);
@@ -103,20 +104,20 @@ document.querySelectorAll('[data-carte="saisie"]').forEach((element) => {
     epingle.on('dragend', () => {
         const p = epingle.getLatLng();
         placer(p.lat, p.lng);
-        message(etat, "Épingle déplacée à la main.", 'ok');
+        message(etat, t('Épingle déplacée à la main.'), 'ok');
     });
     carte.on('click', (e) => {
         placer(e.latlng.lat, e.latlng.lng);
-        message(etat, 'Emplacement placé sur le plan.', 'ok');
+        message(etat, t('Emplacement placé sur le plan.'), 'ok');
     });
 
     const bouton = element.dataset.bouton ? document.querySelector(element.dataset.bouton) : null;
     bouton?.addEventListener('click', () => {
         if (!navigator.geolocation || !window.isSecureContext) {
-            message(etat, "Le GPS du téléphone n'est disponible qu'en HTTPS. Touchez le plan pour placer l'épingle.", 'erreur');
+            message(etat, t("Le GPS du téléphone n'est disponible qu'en HTTPS. Touchez le plan pour placer l'épingle."), 'erreur');
             return;
         }
-        message(etat, 'Recherche de la position…', 'attente');
+        message(etat, t('Recherche de la position…'), 'attente');
         navigator.geolocation.getCurrentPosition(
             (position) => {
                 const { latitude, longitude, accuracy } = position.coords;
@@ -124,17 +125,17 @@ document.querySelectorAll('[data-carte="saisie"]').forEach((element) => {
                 carte.setView([latitude, longitude], 19);
                 const precision = Math.round(accuracy);
                 if (accuracy > 30) {
-                    message(etat, `Position trouvée à ${precision} m près : réessayez à découvert, ou déplacez l'épingle.`, 'attention');
+                    message(etat, t("Position trouvée à :precision m près : réessayez à découvert, ou déplacez l'épingle.", { precision }), 'attention');
                 } else {
-                    message(etat, `Position trouvée à ${precision} m près.`, 'ok');
+                    message(etat, t('Position trouvée à :precision m près.', { precision }), 'ok');
                 }
             },
             (erreur) =>
                 message(
                     etat,
                     erreur.code === 1
-                        ? "Autorisez l'accès à la position, ou touchez le plan pour placer l'épingle."
-                        : "Position introuvable : touchez le plan pour placer l'épingle.",
+                        ? t("Autorisez l'accès à la position, ou touchez le plan pour placer l'épingle.")
+                        : t("Position introuvable : touchez le plan pour placer l'épingle."),
                     'erreur',
                 ),
             { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },

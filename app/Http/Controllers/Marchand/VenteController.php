@@ -86,9 +86,9 @@ class VenteController extends Controller
             'designation' => ['nullable', 'string', 'max:120', 'required_without:marchandise_id'],
             'montant' => ['nullable', 'integer', 'min:1', 'max:100000000', 'required_without:marchandise_id'],
         ], [
-            'designation.required_without' => 'Choisissez une marchandise, ou décrivez la vente.',
-            'montant.required_without' => 'Indiquez le montant encaissé.',
-            'quantite.required_with' => 'Indiquez la quantité vendue.',
+            'designation.required_without' => __('Choisissez une marchandise, ou décrivez la vente.'),
+            'montant.required_without' => __('Indiquez le montant encaissé.'),
+            'quantite.required_with' => __('Indiquez la quantité vendue.'),
         ]);
 
         $marchandise = isset($donnees['marchandise_id']) ? Marchandise::find($donnees['marchandise_id']) : null;
@@ -111,15 +111,15 @@ class VenteController extends Controller
             $marchandise?->retirerDuStock($quantite);
         });
 
-        return back()->with('succes', 'Vente de '.fcfa($montant).' enregistrée.');
+        return back()->with('succes', __('Vente de :montant enregistrée.', ['montant' => fcfa($montant)]));
     }
 
     public function destroy(Request $request, Vente $vente): RedirectResponse
     {
         abort_unless($vente->marchand_id === $request->user()->marchand->id && $vente->origine === Vente::DIRECTE, 404);
-        abort_unless($vente->vendu_le->isToday(), 403, 'Seules les ventes directes du jour peuvent être supprimées.');
+        abort_unless($vente->vendu_le->isToday(), 403, __('Seules les ventes directes du jour peuvent être supprimées.'));
         $vente->delete();
 
-        return back()->with('succes', 'Vente supprimée.');
+        return back()->with('succes', __('Vente supprimée.'));
     }
 }

@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { t } from './textes';
 
 window.Alpine = Alpine;
 
@@ -117,7 +118,7 @@ Alpine.data('formulaireBudget', (etat) => ({
         const formulaire = evenement.target;
         if (!this.proche || this.$refs.lat.value || !navigator.geolocation || !window.isSecureContext) return;
         evenement.preventDefault();
-        this.message = 'Recherche de votre position…';
+        this.message = t('Recherche de votre position…');
         const continuer = () => formulaire.submit();
         navigator.geolocation.getCurrentPosition(
             (position) => {
@@ -126,7 +127,7 @@ Alpine.data('formulaireBudget', (etat) => ({
                 continuer();
             },
             () => {
-                this.message = 'Position introuvable : le panier sera composé avec les moins chers.';
+                this.message = t('Position introuvable : le panier sera composé avec les moins chers.');
                 setTimeout(continuer, 900);
             },
             { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 },
@@ -181,7 +182,7 @@ Alpine.data('assistant', (config) => ({
                 type: l.retenue ? 'plus' : 'ajout',
                 prix,
                 rang: (l.retenue ? 1 : 0),
-                texte: (l.retenue ? qteUnite(l.pas, o.unite) + ' de ' + l.libelle.toLowerCase() : l.libelle) + ', ' + fcfa(prix),
+                texte: (l.retenue ? t(':quantite de :produit', { quantite: qteUnite(l.pas, o.unite), produit: l.libelle.toLowerCase() }) : l.libelle) + ', ' + fcfa(prix),
             });
         }
         return liste.sort((a, b) => a.rang - b.rang || b.prix - a.prix).slice(0, 4);
@@ -547,10 +548,10 @@ document.addEventListener('click', (evenement) => {
     const formulaire = bouton.closest('form');
     const etat = document.querySelector(bouton.dataset.proximite);
     if (!navigator.geolocation || !window.isSecureContext) {
-        if (etat) etat.textContent = "La position n'est disponible qu'en HTTPS ou sur un téléphone récent.";
+        if (etat) etat.textContent = t("La position n'est disponible qu'en HTTPS ou sur un téléphone récent.");
         return;
     }
-    if (etat) etat.textContent = 'Recherche de votre position…';
+    if (etat) etat.textContent = t('Recherche de votre position…');
     navigator.geolocation.getCurrentPosition(
         (position) => {
             formulaire.querySelector('[name=lat]').value = position.coords.latitude.toFixed(6);
@@ -561,7 +562,7 @@ document.addEventListener('click', (evenement) => {
             formulaire.submit();
         },
         () => {
-            if (etat) etat.textContent = "Position refusée ou introuvable : les résultats restent triés par prix.";
+            if (etat) etat.textContent = t('Position refusée ou introuvable : les résultats restent triés par prix.');
         },
         { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
     );
@@ -574,10 +575,10 @@ document.addEventListener('click', async (evenement) => {
     try {
         await navigator.clipboard.writeText(bouton.dataset.copier);
         const texte = bouton.textContent;
-        bouton.textContent = 'Code copié';
+        bouton.textContent = t('Code copié');
         setTimeout(() => (bouton.textContent = texte), 1800);
     } catch {
-        window.prompt('Copiez le code :', bouton.dataset.copier);
+        window.prompt(t('Copiez le code :'), bouton.dataset.copier);
     }
 });
 

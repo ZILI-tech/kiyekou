@@ -1,6 +1,6 @@
-<x-layouts.marchand titre="Commandes" actif="commandes">
-    <nav class="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1" aria-label="Filtrer les commandes">
-        @foreach (['a-traiter' => 'À traiter', 'pretes' => 'Prêtes', 'terminees' => 'Terminées'] as $cle => $libelle)
+<x-layouts.marchand :titre="__('Commandes')" actif="commandes">
+    <nav class="grid grid-cols-3 gap-1 rounded-2xl bg-white p-1" aria-label="{{ __('Filtrer les commandes') }}">
+        @foreach (['a-traiter' => __('À traiter'), 'pretes' => __('Prêtes'), 'terminees' => __('Terminées')] as $cle => $libelle)
             <a href="{{ route('marchand.commandes.index', ['onglet' => $cle]) }}" @if ($onglet === $cle) aria-current="page" @endif
                 @class(['rounded-xl px-2 py-2.5 text-center text-sm font-semibold', 'bg-teinture text-white' => $onglet === $cle, 'text-cendre' => $onglet !== $cle])>
                 {{ $libelle }} <span class="font-normal">({{ $compteurs[$cle] }})</span>
@@ -11,9 +11,9 @@
     @if ($commandes->isEmpty())
         <p class="mt-5 rounded-2xl bg-white p-5 text-cendre">
             @switch($onglet)
-                @case('a-traiter') Aucune commande à traiter. Vous serez prévenu par une alerte dès qu'un client commande. @break
-                @case('pretes') Aucune commande prête en attente de retrait. @break
-                @default Aucune commande terminée pour l'instant.
+                @case('a-traiter') {{ __('Aucune commande à traiter. Vous serez prévenu par une alerte dès qu\'un client commande.') }} @break
+                @case('pretes') {{ __('Aucune commande prête en attente de retrait.') }} @break
+                @default {{ __('Aucune commande terminée pour l\'instant.') }}
             @endswitch
         </p>
     @else
@@ -32,7 +32,7 @@
                             </span>
                         </span>
                         <span class="mt-2 flex items-center justify-between gap-3 text-sm">
-                            <span class="text-cendre">{{ $commande->lignes_count }} article{{ $commande->lignes_count > 1 ? 's' : '' }}@if ($commande->heure_passage), {{ mb_strtolower($commande->heure_passage) }}@endif</span>
+                            <span class="text-cendre">{{ trans_choice(':n article|:n articles', $commande->lignes_count, ['n' => $commande->lignes_count]) }}@if ($commande->heure_passage), {{ mb_strtolower(__($commande->heure_passage)) }}@endif</span>
                             <span class="prix text-base">{{ fcfa($commande->totalAffiche()) }}</span>
                         </span>
                     </a>

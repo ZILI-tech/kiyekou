@@ -106,16 +106,16 @@ class MarchandFormulaire
     public static function messages(): array
     {
         return [
-            'latitude.required' => "Indiquez l'emplacement : appuyez sur « Je suis à mon emplacement » ou placez l'épingle sur le plan.",
-            'longitude.required' => "Indiquez l'emplacement : appuyez sur « Je suis à mon emplacement » ou placez l'épingle sur le plan.",
-            'secteurs.required' => 'Choisissez au moins un secteur.',
-            'types_vente.required' => 'Choisissez au moins un mode de vente : détail, demi-gros ou gros.',
-            'type_statut.required' => 'Choisissez le statut : formel, semi-formel ou informel.',
-            'categories.required' => 'Choisissez au moins une catégorie de marchandises.',
-            'zone_id.required' => 'Choisissez la zone du marché où se trouve le point de vente.',
-            'telephone.unique' => 'Ce numéro de téléphone a déjà un compte. Connectez-vous ou contactez la direction.',
-            'code.digits' => 'Le code secret doit compter exactement 6 chiffres.',
-            'code.confirmed' => 'Les deux codes secrets ne sont pas identiques.',
+            'latitude.required' => __("Indiquez l'emplacement : appuyez sur « Je suis à mon emplacement » ou placez l'épingle sur le plan."),
+            'longitude.required' => __("Indiquez l'emplacement : appuyez sur « Je suis à mon emplacement » ou placez l'épingle sur le plan."),
+            'secteurs.required' => __('Choisissez au moins un secteur.'),
+            'types_vente.required' => __('Choisissez au moins un mode de vente : détail, demi-gros ou gros.'),
+            'type_statut.required' => __('Choisissez le statut : formel, semi-formel ou informel.'),
+            'categories.required' => __('Choisissez au moins une catégorie de marchandises.'),
+            'zone_id.required' => __('Choisissez la zone du marché où se trouve le point de vente.'),
+            'telephone.unique' => __('Ce numéro de téléphone a déjà un compte. Connectez-vous ou contactez la direction.'),
+            'code.digits' => __('Le code secret doit compter exactement 6 chiffres.'),
+            'code.confirmed' => __('Les deux codes secrets ne sont pas identiques.'),
         ];
     }
 
@@ -124,7 +124,7 @@ class MarchandFormulaire
     {
         if (blank($donnees['allee'] ?? null) && blank($donnees['numero_emplacement'] ?? null) && blank($donnees['repere'] ?? null)) {
             throw ValidationException::withMessages([
-                'repere' => "Ajoutez un repère : l'allée, le numéro d'emplacement ou une description (« face au hangar des poissons »).",
+                'repere' => __("Ajoutez un repère : l'allée, le numéro d'emplacement ou une description (« face au hangar des poissons »)."),
             ]);
         }
     }

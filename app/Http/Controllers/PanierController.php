@@ -54,14 +54,14 @@ class PanierController extends Controller
 
         $lignes = PriseDeCommande::lignes($marchand, $donnees['articles'] ?? [], $donnees['libres'] ?? []);
         if ($lignes === []) {
-            throw ValidationException::withMessages(['articles' => 'Choisissez au moins un article à mettre dans le panier.']);
+            throw ValidationException::withMessages(['articles' => __('Choisissez au moins un article à mettre dans le panier.')]);
         }
 
         PanierSession::ajouterArticles(collect($lignes)->whereNotNull('marchandise_id')->mapWithKeys(fn ($l) => [$l['marchandise_id'] => $l['quantite']])->all());
         PanierSession::ajouterLibres($marchand->id, collect($lignes)->whereNull('marchandise_id')
             ->map(fn ($l) => ['designation' => $l['designation'], 'quantite' => $l['quantite'], 'unite' => $l['unite']])->values()->all());
 
-        return redirect()->route('panier')->with('succes', 'Articles de '.$marchand->nom_commercial.' ajoutés au panier. Continuez vos achats ou validez le panier.');
+        return redirect()->route('panier')->with('succes', __('Articles de :nom ajoutés au panier. Continuez vos achats ou validez le panier.', ['nom' => $marchand->nom_commercial]));
     }
 
     /** Quantités, articles retirés, panier vidé. */
@@ -70,7 +70,7 @@ class PanierController extends Controller
         if ($request->boolean('vider')) {
             PanierSession::vider();
 
-            return redirect()->route('panier')->with('succes', 'Panier vidé.');
+            return redirect()->route('panier')->with('succes', __('Panier vidé.'));
         }
 
         $donnees = $request->validate([
@@ -91,7 +91,7 @@ class PanierController extends Controller
             PanierSession::retirerLibre($marchandId, $index);
         }
 
-        return redirect()->route('panier')->with('succes', 'Panier mis à jour.');
+        return redirect()->route('panier')->with('succes', __('Panier mis à jour.'));
     }
 
     /** Validation du panier en un geste : une commande par marchand, un seul QR code (BUD-07). */
@@ -117,7 +117,7 @@ class PanierController extends Controller
 
         $groupes = $this->groupes();
         if ($groupes->isEmpty()) {
-            return redirect()->route('panier')->with('erreur', 'Votre panier est vide.');
+            return redirect()->route('panier')->with('erreur', __('Votre panier est vide.'));
         }
         PriseDeCommande::verifierClient($client['client_telephone']);
         $choixLivraison = Livraisons::valider($request);
@@ -172,8 +172,8 @@ class PanierController extends Controller
         if ($perdues !== []) {
             PanierSession::oublierArticles($perdues);
             session()->now('erreur', count($perdues) > 1
-                ? count($perdues).' articles ne sont plus disponibles : ils ont été retirés du panier.'
-                : 'Un article n\'est plus disponible : il a été retiré du panier.');
+                ? __(':n articles ne sont plus disponibles : ils ont été retirés du panier.', ['n' => count($perdues)])
+                : __('Un article n\'est plus disponible : il a été retiré du panier.'));
         }
 
         $marchandIds = $enVente->pluck('marchand_id')->merge(array_keys($contenu['libres']))->unique();

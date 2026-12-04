@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Marchandise extends Model
 {
     /** Bases de comparaison des prix (REC-09). */
+    /** @traduisible Libellés montrés dans l'interface, traduits à l'affichage avec __(). */
     public const BASES = ['kg' => 'kilo', 'l' => 'litre'];
 
     protected $fillable = [
@@ -170,7 +171,7 @@ class Marchandise extends Model
     {
         $nombre = rtrim(rtrim(number_format($quantite, 3, ',', ' '), '0'), ',');
 
-        return $base === 'kg' ? $nombre.' kg' : $nombre.' '.($quantite > 1 ? 'litres' : 'litre');
+        return $base === 'kg' ? $nombre.' kg' : trans_choice(':n litre|:n litres', $quantite > 1 ? 2 : 1, ['n' => $nombre]);
     }
 
     public function estPremiereNecessite(): bool

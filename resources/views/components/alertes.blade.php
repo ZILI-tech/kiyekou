@@ -16,7 +16,7 @@
 @if ($errors->any() && ! $sansResume)
     <div role="alert" class="mb-4 rounded-xl border border-piment/30 bg-piment-pale px-4 py-3 text-piment">
         <p class="font-semibold">
-            {{ $errors->count() > 1 ? 'Quelques informations sont à corriger :' : 'Une information est à corriger :' }}
+            {{ $errors->count() > 1 ? __('Quelques informations sont à corriger :') : __('Une information est à corriger :') }}
         </p>
         <ul class="mt-1 list-disc pl-5 text-[0.95rem]">
             @foreach ($errors->all() as $message)

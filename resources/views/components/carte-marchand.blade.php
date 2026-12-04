@@ -17,7 +17,7 @@
     @isset($marchand->marchandises_count)
         <span class="flex-none text-right text-sm text-cendre">
             <span class="block font-titre text-lg font-bold text-encre">{{ $marchand->marchandises_count }}</span>
-            {{ $marchand->marchandises_count > 1 ? 'articles' : 'article' }}
+            {{ trans_choice('article|articles', $marchand->marchandises_count) }}
         </span>
     @endisset
 </a>

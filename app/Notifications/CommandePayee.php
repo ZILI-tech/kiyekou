@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Commande;
+use App\Support\TexteNotification;
 use Illuminate\Notifications\Notification;
 
 /** Le client a payé sa commande en ligne : rien à encaisser au retrait. */
@@ -19,7 +20,7 @@ class CommandePayee extends Notification
     {
         return [
             'type' => 'commande_payee',
-            'message' => 'Commande '.$this->commande->code.' payée en ligne : '.fcfa($this->commande->montant_paye).'. Ne demandez rien au client.',
+            ...TexteNotification::de('Commande :code payée en ligne : :montant. Ne demandez rien au client.', ['code' => $this->commande->code, 'montant' => fcfa($this->commande->montant_paye)]),
             'lien' => route('marchand.commandes.show', $this->commande->code, false),
         ];
     }

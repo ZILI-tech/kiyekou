@@ -17,10 +17,10 @@
         @endif
 
         <form action="{{ route('recherche') }}" method="get" role="search" class="mt-6">
-            <label for="recherche-accueil" class="mb-2 block font-titre text-xl font-semibold">Que cherchez-vous au marché ?</label>
+            <label for="recherche-accueil" class="mb-2 block font-titre text-xl font-semibold">{{ __('Que cherchez-vous au marché ?') }}</label>
             <div class="flex gap-2">
                 <x-saisie-recherche id="recherche-accueil" class="border-transparent" />
-                <button class="btn btn-mais px-5" type="submit">Chercher</button>
+                <button class="btn btn-mais px-5" type="submit">{{ __('Chercher') }}</button>
             </div>
         </form>
     </section>
@@ -39,17 +39,17 @@
     {{-- Troisième porte de l'accueil : l'assistant budget (section 9 du cahier des charges). --}}
     @if ($plats->isNotEmpty())
         <section class="mb-8 rounded-2xl bg-mais-pale p-5" aria-labelledby="titre-budget">
-            <h2 id="titre-budget" class="text-xl font-bold">Préparer un repas avec mon budget</h2>
-            <p class="text-[0.95rem]">Dites combien vous voulez dépenser : KIYèKOU compose le panier aux meilleurs prix du marché.</p>
+            <h2 id="titre-budget" class="text-xl font-bold">{{ __('Préparer un repas avec mon budget') }}</h2>
+            <p class="text-[0.95rem]">{{ __('Dites combien vous voulez dépenser : KIYèKOU compose le panier aux meilleurs prix du marché.') }}</p>
             <form method="get" action="{{ route('assistant') }}" class="mt-4 grid gap-4">
                 <div class="flex items-center gap-2">
-                    <label for="budget-accueil" class="sr-only">Mon budget en francs CFA</label>
+                    <label for="budget-accueil" class="sr-only">{{ __('Mon budget en francs CFA') }}</label>
                     <input id="budget-accueil" name="budget" type="text" inputmode="numeric" autocomplete="off" placeholder="1000"
                         class="champ prix h-14 max-w-[10rem] border-transparent text-[1.6rem]">
                     <span class="prix text-[1.6rem]" aria-hidden="true">F</span>
                 </div>
                 <fieldset>
-                    <legend class="sr-only">Pour préparer</legend>
+                    <legend class="sr-only">{{ __('Pour préparer') }}</legend>
                     <div class="flex flex-wrap gap-2">
                         @foreach ($plats as $p)
                             <label class="puce cursor-pointer bg-white has-[:checked]:bg-teinture has-[:checked]:text-white has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-teinture">
@@ -59,21 +59,21 @@
                         @endforeach
                     </div>
                 </fieldset>
-                <div><button class="btn btn-primaire w-full sm:w-auto"><x-icone nom="budget" /> Composer mon panier</button></div>
+                <div><button class="btn btn-primaire w-full sm:w-auto"><x-icone nom="budget" /> {{ __('Composer mon panier') }}</button></div>
             </form>
         </section>
     @endif
 
     @if ($premieresNecessites->isNotEmpty())
         <section class="mb-8" aria-labelledby="titre-ppn">
-            <h2 id="titre-ppn" class="text-xl font-bold">Premières nécessités</h2>
-            <p class="text-cendre">Les produits de base et leur meilleur prix aujourd'hui.</p>
+            <h2 id="titre-ppn" class="text-xl font-bold">{{ __('Premières nécessités') }}</h2>
+            <p class="text-cendre">{{ __('Les produits de base et leur meilleur prix aujourd\'hui.') }}</p>
             <ul class="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
                 @foreach ($premieresNecessites as $produit)
                     <li>
                         <a href="{{ route('recherche', ['q' => $produit['nom'], 'ppn' => 1]) }}" class="flex min-w-[8.5rem] flex-col rounded-2xl border-2 border-mais bg-mais-pale px-4 py-3 hover:bg-mais">
                             <span class="font-semibold">{{ $produit['nom'] }}</span>
-                            <span class="text-sm text-cendre">dès <span class="prix text-base text-encre">{{ fcfa($produit['prix_min']) }}</span></span>
+                            <span class="text-sm text-cendre">{{ traduire_html('dès :prix', ['prix' => html('<span class="prix text-base text-encre">'.e(fcfa($produit['prix_min'])).'</span>')]) }}</span>
                         </a>
                     </li>
                 @endforeach
@@ -83,8 +83,8 @@
 
     <section class="mb-8" aria-labelledby="titre-categories">
         <div class="flex items-baseline justify-between gap-3">
-            <h2 id="titre-categories" class="text-xl font-bold">Les rayons du marché</h2>
-            <a href="{{ route('plan') }}" class="lien text-sm">Voir le plan</a>
+            <h2 id="titre-categories" class="text-xl font-bold">{{ __('Les rayons du marché') }}</h2>
+            <a href="{{ route('plan') }}" class="lien text-sm">{{ __('Voir le plan') }}</a>
         </div>
         <ul class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
             @foreach ($categories as $categorie)
@@ -92,19 +92,19 @@
                     <a href="{{ route('categories.show', $categorie) }}" class="surface flex h-full flex-col gap-2 p-4 hover:border-teinture">
                         <span class="text-3xl leading-none" aria-hidden="true">{{ $categorie->pictogramme }}</span>
                         <span class="font-semibold leading-snug">{{ $categorie->nom }}</span>
-                        <span class="text-sm text-cendre">{{ $categorie->nombre_marchands }} {{ $categorie->nombre_marchands > 1 ? 'marchands' : 'marchand' }}</span>
+                        <span class="text-sm text-cendre">{{ trans_choice(':n marchand|:n marchands', $categorie->nombre_marchands, ['n' => $categorie->nombre_marchands]) }}</span>
                     </a>
                 </li>
             @endforeach
         </ul>
     </section>
 
-    <section class="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Le marché en chiffres">
+    <section class="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="{{ __('Le marché en chiffres') }}">
         @foreach ([
-            ['marchands', 'marchands inscrits'],
-            ['revendeuses', 'revendeuses'],
-            ['revendeurs', 'revendeurs'],
-            ['marchandises', 'marchandises en vente'],
+            ['marchands', __('marchands inscrits')],
+            ['revendeuses', __('revendeuses')],
+            ['revendeurs', __('revendeurs')],
+            ['marchandises', __('marchandises en vente')],
         ] as [$cle, $libelle])
             <div class="rounded-2xl bg-voile px-4 py-3">
                 <p class="font-titre text-2xl font-bold">{{ number_format($chiffres[$cle], 0, ',', ' ') }}</p>
@@ -115,14 +115,14 @@
 
     @if ($marche->presentation)
         <section class="mb-8 max-w-prose" aria-labelledby="titre-presentation">
-            <h2 id="titre-presentation" class="text-xl font-bold">Le marché</h2>
+            <h2 id="titre-presentation" class="text-xl font-bold">{{ __('Le marché') }}</h2>
             <p class="mt-2 whitespace-pre-line text-[1.05rem]">{{ $marche->presentation }}</p>
         </section>
     @endif
 
     <section class="rounded-2xl border-2 border-dashed border-trait p-5">
-        <h2 class="text-xl font-bold">Vous vendez au marché ?</h2>
-        <p class="mt-1 text-cendre">Inscrivez-vous en quelques minutes : les clients trouveront votre étal, vos prix et pourront commander à l'avance.</p>
-        <a href="{{ route('inscription.marchand') }}" class="btn btn-primaire mt-4">M'inscrire comme marchand</a>
+        <h2 class="text-xl font-bold">{{ __('Vous vendez au marché ?') }}</h2>
+        <p class="mt-1 text-cendre">{{ __('Inscrivez-vous en quelques minutes : les clients trouveront votre étal, vos prix et pourront commander à l\'avance.') }}</p>
+        <a href="{{ route('inscription.marchand') }}" class="btn btn-primaire mt-4">{{ __('M\'inscrire comme marchand') }}</a>
     </section>
 </x-layouts.public>

@@ -1,5 +1,8 @@
 <?php
 
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
+
 /*
  * Petites fonctions d'affichage utilisées dans les vues.
  */
@@ -92,5 +95,43 @@ if (! function_exists('photo_url')) {
     function photo_url(?string $chemin): ?string
     {
         return $chemin ? asset('storage/'.$chemin) : null;
+    }
+}
+
+if (! function_exists('html')) {
+    /** Morceau de HTML sûr à insérer dans une phrase traduite (voir traduire_html). */
+    function html(string $html): HtmlString
+    {
+        return new HtmlString($html);
+    }
+}
+
+if (! function_exists('traduire_html')) {
+    /**
+     * Phrase traduite qui contient du HTML (« donnez le code <strong>KYK-…</strong> ») : la traduction
+     * est échappée, seules les valeurs passées avec html() restent du HTML, les autres sont échappées.
+     *
+     * @param  array<string, string|int|float|Htmlable|null>  $remplacements
+     */
+    function traduire_html(string $cle, array $remplacements = []): HtmlString
+    {
+        $ligne = e(__($cle));
+        uksort($remplacements, fn ($a, $b) => strlen((string) $b) <=> strlen((string) $a));
+        foreach ($remplacements as $nom => $valeur) {
+            $ligne = str_replace(':'.$nom, $valeur instanceof Htmlable ? $valeur->toHtml() : e((string) $valeur), $ligne);
+        }
+
+        return new HtmlString($ligne);
+    }
+}
+
+if (! function_exists('a_traduire')) {
+    /**
+     * Marque un texte de l'interface qui sera traduit plus tard, à l'affichage (notification gardée en base,
+     * texte choisi parmi plusieurs) : rendu tel quel, il est repéré par « php artisan kiyekou:textes ».
+     */
+    function a_traduire(string $texte): string
+    {
+        return $texte;
     }
 }

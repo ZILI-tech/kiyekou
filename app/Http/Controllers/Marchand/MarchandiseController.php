@@ -54,7 +54,7 @@ class MarchandiseController extends Controller
 
         $suite = $request->input('suite') === 'autre' ? route('marchand.marchandises.create') : route('marchand.marchandises.index');
 
-        return redirect($suite)->with('succes', '« '.$marchandise->designation.' » ajoutée à votre vitrine.');
+        return redirect($suite)->with('succes', __('« :designation » ajoutée à votre vitrine.', ['designation' => $marchandise->designation]));
     }
 
     public function edit(Request $request, Marchandise $marchandise): View
@@ -79,7 +79,7 @@ class MarchandiseController extends Controller
         }
         $marchandise->save();
 
-        return redirect()->route('marchand.marchandises.index')->with('succes', '« '.$marchandise->designation.' » mise à jour.');
+        return redirect()->route('marchand.marchandises.index')->with('succes', __('« :designation » mise à jour.', ['designation' => $marchandise->designation]));
     }
 
     public function destroy(Request $request, Marchandise $marchandise): RedirectResponse
@@ -88,7 +88,7 @@ class MarchandiseController extends Controller
         Images::supprimer($marchandise->photo);
         $marchandise->delete();
 
-        return redirect()->route('marchand.marchandises.index')->with('succes', 'Marchandise retirée de votre vitrine.');
+        return redirect()->route('marchand.marchandises.index')->with('succes', __('Marchandise retirée de votre vitrine.'));
     }
 
     /** Mise à jour rapide des prix, quantités et disponibilités depuis la liste (VIT-03). */
@@ -101,8 +101,8 @@ class MarchandiseController extends Controller
             'm.*.quantite' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'm.*.disponible' => ['nullable', 'boolean'],
         ], [
-            'm.*.prix.required' => 'Chaque marchandise doit garder un prix.',
-            'm.*.prix.integer' => 'Saisissez les prix en francs, sans virgule.',
+            'm.*.prix.required' => __('Chaque marchandise doit garder un prix.'),
+            'm.*.prix.integer' => __('Saisissez les prix en francs, sans virgule.'),
         ]);
 
         $marchandises = $marchand->marchandises()->whereIn('id', array_keys($donnees['m']))->get()->keyBy('id');
@@ -125,7 +125,11 @@ class MarchandiseController extends Controller
 
         $delai = Marche::courant()->delai_prix_jours;
 
-        return back()->with('succes', ($modifiees === 0 ? 'Prix confirmés' : $modifiees.' marchandise'.($modifiees > 1 ? 's' : '').' mise'.($modifiees > 1 ? 's' : '').' à jour, prix confirmés')." pour {$delai} jours.");
+        return back()->with('succes', match (true) {
+            $modifiees === 0 => __('Prix confirmés pour :jours jours.', ['jours' => $delai]),
+            $modifiees === 1 => __('1 marchandise mise à jour, prix confirmés pour :jours jours.', ['jours' => $delai]),
+            default => __(':n marchandises mises à jour, prix confirmés pour :jours jours.', ['n' => $modifiees, 'jours' => $delai]),
+        });
     }
 
     public function basculer(Request $request, Marchandise $marchandise): RedirectResponse
@@ -133,11 +137,13 @@ class MarchandiseController extends Controller
         $this->autoriser($request, $marchandise);
         $marchandise->disponible = ! $marchandise->disponible;
         if ($marchandise->disponible && $marchandise->quantite !== null && $marchandise->quantite <= 0) {
-            return back()->with('erreur', 'Indiquez d\'abord la quantité en stock de « '.$marchandise->designation.' ».');
+            return back()->with('erreur', __('Indiquez d\'abord la quantité en stock de « :designation ».', ['designation' => $marchandise->designation]));
         }
         $marchandise->save();
 
-        return back()->with('succes', '« '.$marchandise->designation.' » : '.($marchandise->disponible ? 'disponible' : 'épuisée').'.');
+        return back()->with('succes', $marchandise->disponible
+            ? __('« :designation » : disponible.', ['designation' => $marchandise->designation])
+            : __('« :designation » : épuisée.', ['designation' => $marchandise->designation]));
     }
 
     /** Règles partagées avec la saisie par un agent (VIT-06). */
@@ -171,11 +177,11 @@ class MarchandiseController extends Controller
     public static function messages(): array
     {
         return [
-            'quantite.required' => 'Pour une boutique ou un magasin, indiquez la quantité en stock.',
-            'prix.integer' => 'Saisissez le prix en francs, sans virgule.',
-            'prix.min' => 'Le prix doit être supérieur à zéro.',
-            'contenance_unite.required_with' => 'Précisez si ce poids est en kilos ou ce volume en litres.',
-            'contenance.numeric' => 'Saisissez un nombre, par exemple 2,5.',
+            'quantite.required' => __('Pour une boutique ou un magasin, indiquez la quantité en stock.'),
+            'prix.integer' => __('Saisissez le prix en francs, sans virgule.'),
+            'prix.min' => __('Le prix doit être supérieur à zéro.'),
+            'contenance_unite.required_with' => __('Précisez si ce poids est en kilos ou ce volume en litres.'),
+            'contenance.numeric' => __('Saisissez un nombre, par exemple 2,5.'),
         ];
     }
 

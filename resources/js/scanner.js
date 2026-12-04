@@ -1,3 +1,4 @@
+import { t } from './textes';
 import QrScanner from 'qr-scanner';
 
 /*
@@ -21,11 +22,11 @@ if (zone) {
 
     const demarrer = async () => {
         if (!window.isSecureContext) {
-            dire("La caméra ne fonctionne qu'en HTTPS. Saisissez le code de la commande ci-dessous.");
+            dire(t("La caméra ne fonctionne qu'en HTTPS. Saisissez le code de la commande ci-dessous."));
             return;
         }
         if (!(await QrScanner.hasCamera())) {
-            dire('Aucune caméra trouvée : saisissez le code de la commande ci-dessous.');
+            dire(t('Aucune caméra trouvée : saisissez le code de la commande ci-dessous.'));
             return;
         }
 
@@ -34,7 +35,7 @@ if (zone) {
             (resultat) => {
                 const code = extraire(resultat.data);
                 if (!code) {
-                    dire("Ce QR code n'est pas un code de commande KIYèKOU.");
+                    dire(t("Ce QR code n'est pas un code de commande KIYèKOU."));
                     return;
                 }
                 scanner.stop();
@@ -49,9 +50,9 @@ if (zone) {
         try {
             await scanner.start();
             zone.hidden = false;
-            dire('Placez le QR code du client dans le cadre.');
+            dire(t('Placez le QR code du client dans le cadre.'));
         } catch {
-            dire("Accès à la caméra refusé : autorisez-le dans le navigateur, ou saisissez le code ci-dessous.");
+            dire(t('Accès à la caméra refusé : autorisez-le dans le navigateur, ou saisissez le code ci-dessous.'));
         }
     };
 

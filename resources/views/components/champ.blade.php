@@ -15,7 +15,7 @@
 <div {{ $attributes->only('class') }}>
     <label for="{{ $id }}" class="etiquette">
         {{ $libelle }}
-        @unless ($requis)<span class="font-normal text-cendre">(facultatif)</span>@endunless
+        @unless ($requis)<span class="font-normal text-cendre">{{ __('(facultatif)') }}</span>@endunless
     </label>
     @if ($type === 'textarea')
         <textarea id="{{ $id }}" name="{{ $nom }}" class="champ" @if ($requis) required @endif

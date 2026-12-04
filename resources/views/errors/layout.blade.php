@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,7 +18,7 @@
         <p class="marque">KIYèKOU</p>
         <h1>@yield('titre')</h1>
         <p>@yield('message')</p>
-        <a class="bouton" href="{{ url('/') }}">Retour à l'accueil</a>
+        <a class="bouton" href="{{ url('/') }}">{{ __('Retour à l\'accueil') }}</a>
     </main>
 </body>
 </html>

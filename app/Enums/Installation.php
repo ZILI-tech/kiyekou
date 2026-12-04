@@ -14,24 +14,24 @@ enum Installation: string
     public function libelle(): string
     {
         return match ($this) {
-            self::Boutique => 'Boutique',
-            self::Magasin => 'Magasin',
-            self::Etal => 'Étal ou table',
-            self::Hangar => 'Hangar',
-            self::Sol => 'Au sol',
-            self::Ambulant => 'Ambulant',
+            self::Boutique => __('Boutique'),
+            self::Magasin => __('Magasin'),
+            self::Etal => __('Étal ou table'),
+            self::Hangar => __('Hangar'),
+            self::Sol => __('Au sol'),
+            self::Ambulant => __('Ambulant'),
         };
     }
 
     public function pluriel(): string
     {
         return match ($this) {
-            self::Boutique => 'Boutiques',
-            self::Magasin => 'Magasins',
-            self::Etal => 'Étals et tables',
-            self::Hangar => 'Hangars',
-            self::Sol => 'Vendeurs au sol',
-            self::Ambulant => 'Ambulants',
+            self::Boutique => __('Boutiques'),
+            self::Magasin => __('Magasins'),
+            self::Etal => __('Étals et tables'),
+            self::Hangar => __('Hangars'),
+            self::Sol => __('Vendeurs au sol'),
+            self::Ambulant => __('Ambulants'),
         };
     }
 

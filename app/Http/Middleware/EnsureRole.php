@@ -16,11 +16,11 @@ class EnsureRole
         $user = $request->user();
 
         if (! $user || ! $user->actif || ! in_array($user->role->value, $roles, true)) {
-            abort(403, "Cet espace n'est pas accessible avec votre compte.");
+            abort(403, __("Cet espace n'est pas accessible avec votre compte."));
         }
 
         if ($user->estMarchand() && ! $user->marchand) {
-            abort(403, "Ce compte n'a pas de fiche marchand. Contactez la direction du marché.");
+            abort(403, __("Ce compte n'a pas de fiche marchand. Contactez la direction du marché."));
         }
 
         return $next($request);

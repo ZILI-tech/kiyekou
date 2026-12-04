@@ -127,7 +127,7 @@ class Paiements
     public static function demarrer(Commande|Panier $objet, string $reseau, string $telephone): array
     {
         $aPayer = self::aPayer($objet);
-        abort_if($aPayer === null, 409, 'Rien à payer pour l\'instant.');
+        abort_if($aPayer === null, 409, __('Rien à payer pour l\'instant.'));
 
         $paiement = DB::transaction(function () use ($objet, $reseau, $telephone, $aPayer) {
             $paiement = Paiement::create([

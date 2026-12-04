@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Notification;
 /** Annonce de la direction aux marchands : fermeture, réunion, information (DIR-13). */
 class Annonce extends Model
 {
+    /** @traduisible Libellés montrés dans l'interface, traduits à l'affichage avec __(). */
     public const TYPES = [
         'information' => 'Information',
         'reunion' => 'Réunion',

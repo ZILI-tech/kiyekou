@@ -10,16 +10,16 @@ enum Sexe: string
     public function libelle(): string
     {
         return match ($this) {
-            self::Femme => 'Femme',
-            self::Homme => 'Homme',
+            self::Femme => __('Femme'),
+            self::Homme => __('Homme'),
         };
     }
 
     public function revendeur(): string
     {
         return match ($this) {
-            self::Femme => 'Revendeuse',
-            self::Homme => 'Revendeur',
+            self::Femme => __('Revendeuse'),
+            self::Homme => __('Revendeur'),
         };
     }
 }

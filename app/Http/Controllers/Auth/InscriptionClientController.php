@@ -29,9 +29,9 @@ class InscriptionClientController extends Controller
             'telephone' => ['required', 'digits:8', 'unique:users,telephone'],
             'code' => ['required', 'digits:6', 'confirmed'],
         ], [
-            'telephone.unique' => 'Ce numéro a déjà un compte : connectez-vous.',
-            'code.digits' => 'Le code secret doit compter exactement 6 chiffres.',
-            'code.confirmed' => 'Les deux codes secrets ne sont pas identiques.',
+            'telephone.unique' => __('Ce numéro a déjà un compte : connectez-vous.'),
+            'code.digits' => __('Le code secret doit compter exactement 6 chiffres.'),
+            'code.confirmed' => __('Les deux codes secrets ne sont pas identiques.'),
         ]);
 
         $user = User::create([
@@ -48,6 +48,6 @@ class InscriptionClientController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('client.compte'))->with('succes', 'Compte créé. Vos prochaines commandes seront pré-remplies.');
+        return redirect()->intended(route('client.compte'))->with('succes', __('Compte créé. Vos prochaines commandes seront pré-remplies.'));
     }
 }

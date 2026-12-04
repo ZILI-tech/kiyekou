@@ -24,7 +24,7 @@
             ['paiements', route('direction.paiements.index'), 'Paiements', 'paiement'],
             ['reversements', route('direction.reversements.index'), 'Reversements', 'solde'],
             ['remboursements', route('direction.remboursements.index'), 'Remboursements', 'ventes'],
-            \Illuminate\Support\Facades\Route::has('direction.livraisons.index') ? ['livraisons', route('direction.livraisons.index'), 'Livraisons', 'livraison'] : null,
+            ['livraisons', route('direction.livraisons.index'), 'Livraisons', 'livraison'],
         ])),
         'Prix et recherche' => [
             ['prix', route('direction.prix.index'), 'Prix de première nécessité', 'prix'],
@@ -36,7 +36,7 @@
             ['comptes', route('direction.comptes.index'), 'Comptes et équipes', 'comptes'],
             ['parametres', route('direction.parametres'), 'Paramètres du marché', 'reglages'],
             ['sms', route('direction.sms.index'), 'SMS', 'sms'],
-            \Illuminate\Support\Facades\Route::has('direction.langues.index') ? ['langues', route('direction.langues.index'), 'Langues', 'langue'] : null,
+            ['langues', route('direction.langues.index'), 'Langues', 'langue'],
             ['exports', route('direction.exports'), 'Exports', 'export'],
             ['journal', route('direction.journal'), 'Journal', 'journal'],
         ])),

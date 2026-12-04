@@ -12,6 +12,7 @@ class Remboursement extends Model
 
     public const EFFECTUE = 'effectue';
 
+    /** @traduisible Libellés montrés dans l'interface, traduits à l'affichage avec __(). */
     public const MOTIFS = [
         'annulation' => 'Commande annulée',
         'expiration' => 'Commande expirée',

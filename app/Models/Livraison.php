@@ -78,13 +78,13 @@ class Livraison extends Model
 
     public function libelleStatut(): string
     {
-        return __(match ($this->statut) {
-            self::A_PRENDRE => 'En attente d\'un livreur',
-            self::ATTRIBUEE => 'Livreur en chemin vers les marchands',
-            self::EN_ROUTE => 'En route vers vous',
-            self::LIVREE => 'Livrée',
-            default => 'Livraison annulée',
-        });
+        return match ($this->statut) {
+            self::A_PRENDRE => __('En attente d\'un livreur'),
+            self::ATTRIBUEE => __('Livreur en chemin vers les marchands'),
+            self::EN_ROUTE => __('En route vers vous'),
+            self::LIVREE => __('Livrée'),
+            default => __('Livraison annulée'),
+        };
     }
 
     public function ton(): string

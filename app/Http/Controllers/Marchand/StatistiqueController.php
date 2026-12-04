@@ -29,8 +29,8 @@ class StatistiqueController extends Controller
             $duJour = $ventes->filter(fn ($v) => $v->vendu_le->isSameDay($jour));
 
             return [
-                'libelle' => $decalage === 0 ? "Aujourd'hui" : ucfirst($jour->translatedFormat('D j')),
-                'court' => $decalage === 0 ? 'Auj.' : ucfirst($jour->translatedFormat('D')),
+                'libelle' => $decalage === 0 ? __("Aujourd'hui") : ucfirst($jour->translatedFormat('D j')),
+                'court' => $decalage === 0 ? __('Auj.') : ucfirst($jour->translatedFormat('D')),
                 'montant' => (int) $duJour->sum('montant'),
                 'nombre' => $duJour->count(),
             ];
@@ -42,8 +42,8 @@ class StatistiqueController extends Controller
             $deLaSemaine = $ventes->filter(fn ($v) => $v->vendu_le->between($lundi, $dimanche));
 
             return [
-                'libelle' => $decalage === 0 ? 'Cette semaine' : 'Sem. du '.$lundi->translatedFormat('j M'),
-                'court' => $decalage === 0 ? 'Cette' : 'S-'.$decalage,
+                'libelle' => $decalage === 0 ? __('Cette semaine') : __('Sem. du :date', ['date' => $lundi->translatedFormat('j M')]),
+                'court' => $decalage === 0 ? __('Cette') : 'S-'.$decalage,
                 'montant' => (int) $deLaSemaine->sum('montant'),
                 'nombre' => $deLaSemaine->count(),
             ];
@@ -83,7 +83,7 @@ class StatistiqueController extends Controller
             $ligne = $lignes->get($jour->toDateString());
 
             return [
-                'libelle' => $decalage === 0 ? "Aujourd'hui" : ucfirst($jour->translatedFormat('l j')),
+                'libelle' => $decalage === 0 ? __("Aujourd'hui") : ucfirst($jour->translatedFormat('l j')),
                 'vues' => (int) ($ligne->vues ?? 0),
                 'apparitions' => (int) ($ligne->apparitions ?? 0),
             ];

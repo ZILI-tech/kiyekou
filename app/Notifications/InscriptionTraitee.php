@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\StatutMarchand;
 use App\Models\Marchand;
+use App\Support\TexteNotification;
 use Illuminate\Notifications\Notification;
 
 /** Informe le marchand d'une décision de la direction sur sa fiche. */
@@ -18,17 +19,17 @@ class InscriptionTraitee extends Notification
 
     public function toArray(object $notifiable): array
     {
-        $motif = $this->marchand->motif_statut ? ' Motif : '.$this->marchand->motif_statut : '';
-        $message = $this->precision ?? match ($this->marchand->statut) {
-            StatutMarchand::Actif => 'Votre fiche est validée : votre vitrine est visible des clients.',
-            StatutMarchand::Refuse => 'Votre inscription a été refusée.'.$motif,
-            StatutMarchand::Suspendu => 'Votre compte marchand est suspendu.'.$motif,
-            StatutMarchand::EnAttente => 'Votre fiche est en attente de validation.',
+        $motif = $this->marchand->motif_statut;
+        $cle = $this->precision ?? match ($this->marchand->statut) {
+            StatutMarchand::Actif => a_traduire('Votre fiche est validée : votre vitrine est visible des clients.'),
+            StatutMarchand::Refuse => $motif ? a_traduire('Votre inscription a été refusée. Motif : :motif') : a_traduire('Votre inscription a été refusée.'),
+            StatutMarchand::Suspendu => $motif ? a_traduire('Votre compte marchand est suspendu. Motif : :motif') : a_traduire('Votre compte marchand est suspendu.'),
+            StatutMarchand::EnAttente => a_traduire('Votre fiche est en attente de validation.'),
         };
 
         return [
             'type' => 'inscription_traitee',
-            'message' => $message,
+            ...TexteNotification::de($cle, ['motif' => $motif]),
             'lien' => route('marchand.fiche', [], false),
         ];
     }

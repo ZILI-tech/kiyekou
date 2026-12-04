@@ -18,11 +18,11 @@ class SuiviController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $request->validate(['code' => ['required', 'string', 'max:200']], ['code.required' => 'Saisissez le code de votre commande.']);
+        $request->validate(['code' => ['required', 'string', 'max:200']], ['code.required' => __('Saisissez le code de votre commande.')]);
         $code = CodeCommande::extraire($request->input('code'));
 
         if (! $code || (! Commande::where('code', $code)->exists() && ! Panier::where('code', $code)->exists())) {
-            return back()->withInput()->withErrors(['code' => 'Aucune commande ne porte ce code. Vérifiez les 6 caractères après « KYK- ».']);
+            return back()->withInput()->withErrors(['code' => __('Aucune commande ne porte ce code. Vérifiez les 6 caractères après « KYK- ».')]);
         }
 
         return redirect()->route('commande.suivi', $code);

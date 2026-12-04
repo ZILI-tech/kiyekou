@@ -9,20 +9,20 @@
         </div>
         <p class="text-right">
             <span class="prix block text-xl">{{ fcfa($marchandise->prix) }}</span>
-            <span class="text-sm text-cendre">le {{ $marchandise->unite->nom }}</span>
+            <span class="text-sm text-cendre">{{ __('le :unite', ['unite' => $marchandise->unite->nom]) }}</span>
             @if ($reference = $marchandise->prixReferenceTexte())
                 <span class="block text-sm font-semibold text-encre">{{ $reference }}</span>
             @endif
             @if ($marchandise->prixAConfirmer())
-                <span class="badge badge-mais mt-1">Prix à confirmer</span>
+                <span class="badge badge-mais mt-1">{{ __('Prix à confirmer') }}</span>
             @endif
         </p>
     </div>
     <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-cendre">
-        <span class="inline-flex items-center gap-1"><x-icone nom="plan" :taille="16" />{{ $m->emplacement() ?: 'Emplacement à préciser' }}</span>
+        <span class="inline-flex items-center gap-1"><x-icone nom="plan" :taille="16" />{{ $m->emplacement() ?: __('Emplacement à préciser') }}</span>
         <span>{{ $m->installation->libelle() }}</span>
         @if ($distance !== null)
-            <span class="font-semibold text-encre">à {{ \App\Support\Geo::lisible($distance) }}</span>
+            <span class="font-semibold text-encre">{{ __('à :distance', ['distance' => \App\Support\Geo::lisible($distance)]) }}</span>
         @endif
         <x-presence :marchand="$m" />
     </p>
@@ -30,9 +30,9 @@
         <p class="mt-1 text-sm text-cendre">{{ $m->repere }}</p>
     @endif
     <div class="mt-3 flex gap-2">
-        <a href="{{ route('commande.creer', ['marchand' => $m, 'article' => $marchandise->id]) }}" class="btn btn-mais btn-sm flex-1">Commander</a>
+        <a href="{{ route('commande.creer', ['marchand' => $m, 'article' => $marchandise->id]) }}" class="btn btn-mais btn-sm flex-1">{{ __('Commander') }}</a>
         <a href="{{ $m->itineraireUrl() }}" class="btn btn-contour btn-sm" target="_blank" rel="noopener">
-            <x-icone nom="itineraire" :taille="18" /> Y aller
+            <x-icone nom="itineraire" :taille="18" /> {{ __('Y aller') }}
         </a>
     </div>
 </li>

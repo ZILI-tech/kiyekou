@@ -51,7 +51,7 @@ class PriseDeCommande
 
     public static function messages(): array
     {
-        return ['libres.*.quantite.required_with' => 'Indiquez la quantité de chaque article de la liste libre.'];
+        return ['libres.*.quantite.required_with' => __('Indiquez la quantité de chaque article de la liste libre.')];
     }
 
     /** Numéro bloqué par la direction (DIR-11) et nombre d'achats en cours (RG-15). */
@@ -60,15 +60,16 @@ class PriseDeCommande
         $marche = Marche::courant();
         if (NumeroBloque::estBloque($telephone)) {
             throw ValidationException::withMessages([
-                'client_telephone' => 'Ce numéro ne peut plus passer de commande sur KIYèKOU. '
-                    .($marche->telephone_contact ? 'Contactez la direction du marché au '.tel($marche->telephone_contact).'.' : 'Contactez la direction du marché.'),
+                'client_telephone' => $marche->telephone_contact
+                    ? __('Ce numéro ne peut plus passer de commande sur KIYèKOU. Contactez la direction du marché au :telephone.', ['telephone' => tel($marche->telephone_contact)])
+                    : __('Ce numéro ne peut plus passer de commande sur KIYèKOU. Contactez la direction du marché.'),
             ]);
         }
 
         $achats = self::achatsEnCours($telephone);
         if ($achats >= $marche->max_commandes_ouvertes) {
             throw ValidationException::withMessages([
-                'client_telephone' => "Ce numéro a déjà {$achats} commandes en cours. Retirez-en une ou annulez-la avant d'en passer une autre.",
+                'client_telephone' => __('Ce numéro a déjà :n commandes en cours. Retirez-en une ou annulez-la avant d\'en passer une autre.', ['n' => $achats]),
             ]);
         }
     }

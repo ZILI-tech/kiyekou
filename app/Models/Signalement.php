@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Un marchand signale un client à la direction (DIR-11). */
 class Signalement extends Model
 {
+    /** @traduisible Libellés montrés dans l'interface, traduits à l'affichage avec __(). */
     public const MOTIFS = [
         'absent' => "N'est jamais venu retirer",
         'faux_numero' => 'Faux numéro ou mauvais nom',
@@ -45,15 +46,15 @@ class Signalement extends Model
 
     public function libelleMotif(): string
     {
-        return self::MOTIFS[$this->motif] ?? $this->motif;
+        return __(self::MOTIFS[$this->motif] ?? $this->motif);
     }
 
     public function libelleStatut(): string
     {
         return match ($this->statut) {
-            self::BLOQUE => 'Numéro bloqué',
-            self::CLASSE => 'Classé sans suite',
-            default => 'À traiter',
+            self::BLOQUE => __('Numéro bloqué'),
+            self::CLASSE => __('Classé sans suite'),
+            default => __('À traiter'),
         };
     }
 }

@@ -12,6 +12,7 @@ use App\Http\Controllers\CategorieController;
 use App\Http\Controllers\CommandeController;
 use App\Http\Controllers\CompteClientController;
 use App\Http\Controllers\Direction;
+use App\Http\Controllers\LangueController;
 use App\Http\Controllers\Livreur;
 use App\Http\Controllers\Marchand;
 use App\Http\Controllers\NotificationController;
@@ -51,6 +52,7 @@ Route::post('/marchands/{marchand}/panier', [PanierController::class, 'ajouter']
 Route::get('/suivi', [SuiviController::class, 'create'])->name('suivi');
 // Page affichée sans réseau par le service worker (public/sw.js), qui l'enregistre à l'installation.
 Route::view('/hors-connexion', 'hors-connexion')->name('hors-connexion');
+Route::post('/langue', [LangueController::class, 'choisir'])->middleware('throttle:30,1')->name('langue');
 Route::post('/suivi', [SuiviController::class, 'store'])->name('suivi.chercher');
 Route::get('/c/{code}', [CommandeController::class, 'show'])->name('commande.suivi');
 Route::get('/c/{code}/qr.svg', [CommandeController::class, 'qr'])->name('commande.qr');
@@ -247,4 +249,15 @@ Route::middleware(['auth', 'role:direction'])->prefix('direction')->name('direct
     Route::get('/livraisons', [Direction\LivraisonController::class, 'index'])->name('livraisons.index');
     Route::post('/livraisons/{livraison}/attribuer', [Direction\LivraisonController::class, 'attribuer'])->name('livraisons.attribuer');
     Route::post('/livraisons/{livraison}/annuler', [Direction\LivraisonController::class, 'annuler'])->name('livraisons.annuler');
+
+    // Lot 3 : langues locales, traductions saisies ou importées par la direction.
+    Route::get('/langues', [Direction\LangueController::class, 'index'])->name('langues.index');
+    Route::post('/langues', [Direction\LangueController::class, 'store'])->name('langues.store');
+    Route::put('/langues/{langue}', [Direction\LangueController::class, 'update'])->name('langues.update');
+    Route::delete('/langues/{langue}', [Direction\LangueController::class, 'destroy'])->name('langues.destroy');
+    Route::get('/langues/{langue}/textes', [Direction\LangueController::class, 'textes'])->name('langues.textes');
+    Route::post('/langues/{langue}/textes', [Direction\LangueController::class, 'enregistrer'])->name('langues.enregistrer');
+    Route::get('/langues/{langue}/export', [Direction\LangueController::class, 'export'])->name('langues.export');
+    Route::post('/langues/{langue}/import', [Direction\LangueController::class, 'import'])->name('langues.import');
+    Route::post('/langues/{langue}/apercu', [Direction\LangueController::class, 'apercu'])->name('langues.apercu');
 });

@@ -114,7 +114,7 @@ class RechercheLot2Test extends TestCase
             ->assertSee('Oignon violet')->assertDontSee('Oignon blanc');
         $this->get(route('categories.show', ['categorie' => 'fruits-et-legumes', 'present' => 1]))->assertOk()
             ->assertSee('Étal présent')->assertDontSee('Étal absent');
-        $this->get(route('commande.creer', $absent))->assertOk()->assertSee("n'est pas au marché aujourd'hui", false);
+        $this->get(route('commande.creer', $absent))->assertOk()->assertSee("n'est pas au marché aujourd'hui");
     }
 
     public function test_prix_a_confirmer_puis_confirmes_par_le_marchand(): void

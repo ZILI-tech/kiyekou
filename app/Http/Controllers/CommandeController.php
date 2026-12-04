@@ -68,7 +68,7 @@ class CommandeController extends Controller
         $lignes = PriseDeCommande::lignes($marchand, $donnees['articles'] ?? [], $donnees['libres'] ?? []);
         if ($lignes === []) {
             throw ValidationException::withMessages([
-                'articles' => 'Ajoutez au moins un article : une marchandise de la vitrine ou une ligne de la liste libre.',
+                'articles' => __('Ajoutez au moins un article : une marchandise de la vitrine ou une ligne de la liste libre.'),
             ]);
         }
         PriseDeCommande::verifierClient($donnees['client_telephone']);
@@ -164,7 +164,7 @@ class CommandeController extends Controller
         abort_if($commande === null, 404);
 
         if ($commande->statut !== StatutCommande::Nouvelle) {
-            return back()->with('erreur', 'Le marchand a déjà commencé à préparer cette commande : appelez-le pour l\'annuler.');
+            return back()->with('erreur', __('Le marchand a déjà commencé à préparer cette commande : appelez-le pour l\'annuler.'));
         }
 
         $commande->update([
@@ -177,7 +177,7 @@ class CommandeController extends Controller
         $commande->marchand->user->notify(new CommandeAnnuleeParClient($commande));
         Sms::envoyer($commande->marchand->user->telephone, MessagesSms::annuleeParClient($commande), 'commande_annulee');
 
-        return back()->with('succes', 'Commande '.$commande->code.' annulée. Le marchand a été prévenu.');
+        return back()->with('succes', __('Commande :code annulée. Le marchand a été prévenu.', ['code' => $commande->code]));
     }
 
     /** Le code de remise de la livraison : seulement sur le téléphone ou le compte qui a commandé. */

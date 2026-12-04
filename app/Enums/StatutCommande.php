@@ -14,12 +14,12 @@ enum StatutCommande: string
     public function libelle(): string
     {
         return match ($this) {
-            self::Nouvelle => 'Nouvelle',
-            self::EnPreparation => 'En préparation',
-            self::Prete => 'Prête',
-            self::Livree => 'Livrée',
-            self::Annulee => 'Annulée',
-            self::Expiree => 'Expirée',
+            self::Nouvelle => __('Nouvelle'),
+            self::EnPreparation => __('En préparation'),
+            self::Prete => __('Prête'),
+            self::Livree => __('Livrée'),
+            self::Annulee => __('Annulée'),
+            self::Expiree => __('Expirée'),
         };
     }
 
@@ -27,12 +27,12 @@ enum StatutCommande: string
     public function explication(): string
     {
         return match ($this) {
-            self::Nouvelle => 'Le marchand a reçu votre commande et va la préparer.',
-            self::EnPreparation => 'Le marchand prépare votre commande.',
-            self::Prete => 'Votre commande est prête : présentez ce QR code au marchand.',
-            self::Livree => 'Commande remise. Merci et à bientôt au marché.',
-            self::Annulee => 'Cette commande est annulée.',
-            self::Expiree => "Cette commande a expiré : elle n'a pas été retirée dans le délai.",
+            self::Nouvelle => __('Le marchand a reçu votre commande et va la préparer.'),
+            self::EnPreparation => __('Le marchand prépare votre commande.'),
+            self::Prete => __('Votre commande est prête : présentez ce QR code au marchand.'),
+            self::Livree => __('Commande remise. Merci et à bientôt au marché.'),
+            self::Annulee => __('Cette commande est annulée.'),
+            self::Expiree => __("Cette commande a expiré : elle n'a pas été retirée dans le délai."),
         };
     }
 

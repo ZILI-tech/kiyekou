@@ -62,9 +62,9 @@ class FicheController extends Controller
         }
 
         $message = match (true) {
-            $etaitRefuse => 'Fiche corrigée et renvoyée à la direction pour validation.',
-            $deplace && $marchand->emplacement_a_valider => 'Fiche enregistrée. Le nouvel emplacement sera vérifié par la direction.',
-            default => 'Fiche enregistrée.',
+            $etaitRefuse => __('Fiche corrigée et renvoyée à la direction pour validation.'),
+            $deplace && $marchand->emplacement_a_valider => __('Fiche enregistrée. Le nouvel emplacement sera vérifié par la direction.'),
+            default => __('Fiche enregistrée.'),
         };
 
         return redirect()->route('marchand.fiche')->with('succes', $message);

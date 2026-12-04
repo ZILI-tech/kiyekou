@@ -26,13 +26,13 @@ class ConnexionController extends Controller
             'telephone' => ['required', 'digits:8'],
             'password' => ['required', 'string'],
         ], [
-            'telephone.digits' => 'Saisissez les 8 chiffres de votre numéro, par exemple 90 12 34 56.',
+            'telephone.digits' => __('Saisissez les 8 chiffres de votre numéro, par exemple 90 12 34 56.'),
         ]);
 
         $cle = 'connexion:'.$request->input('telephone').'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($cle, 5)) {
             throw ValidationException::withMessages([
-                'telephone' => 'Trop de tentatives. Réessayez dans '.RateLimiter::availableIn($cle).' secondes.',
+                'telephone' => __('Trop de tentatives. Réessayez dans :secondes secondes.', ['secondes' => RateLimiter::availableIn($cle)]),
             ]);
         }
 
@@ -43,7 +43,7 @@ class ConnexionController extends Controller
         ];
         if (! Auth::attempt($identifiants, $request->boolean('souvenir'))) {
             RateLimiter::hit($cle, 60);
-            throw ValidationException::withMessages(['telephone' => 'Numéro ou code secret incorrect.']);
+            throw ValidationException::withMessages(['telephone' => __('Numéro ou code secret incorrect.')]);
         }
 
         RateLimiter::clear($cle);

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Livraison;
+use App\Support\TexteNotification;
 use Illuminate\Notifications\Notification;
 
 /** Nouvelle livraison à prendre, pour les livreurs du marché. */
@@ -19,7 +20,7 @@ class LivraisonAPrendre extends Notification
     {
         return [
             'type' => 'livraison',
-            'message' => 'Livraison à prendre : '.$this->livraison->quartier?->nom.', '.fcfa($this->livraison->frais).' de frais.',
+            ...TexteNotification::de('Livraison à prendre : :quartier, :frais de frais.', ['quartier' => $this->livraison->quartier?->nom, 'frais' => fcfa($this->livraison->frais)]),
             'lien' => route('livreur.show', $this->livraison, false),
         ];
     }

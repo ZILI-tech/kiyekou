@@ -17,6 +17,7 @@ use Illuminate\Support\Collection;
 
 class Marchand extends Model
 {
+    /** @traduisible Libellés montrés dans l'interface, traduits à l'affichage avec __(). */
     public const JOURS = [
         'lun' => 'Lundi', 'mar' => 'Mardi', 'mer' => 'Mercredi', 'jeu' => 'Jeudi',
         'ven' => 'Vendredi', 'sam' => 'Samedi', 'dim' => 'Dimanche',
@@ -175,8 +176,8 @@ class Marchand extends Model
     {
         return implode(', ', array_filter([
             $this->zone?->nom,
-            $this->allee ? 'allée '.$this->allee : null,
-            $this->numero_emplacement ? 'n° '.$this->numero_emplacement : null,
+            $this->allee ? __('allée :allee', ['allee' => $this->allee]) : null,
+            $this->numero_emplacement ? __('n° :numero', ['numero' => $this->numero_emplacement]) : null,
         ]));
     }
 
@@ -202,9 +203,9 @@ class Marchand extends Model
     {
         $jours = $this->jours_presence ?? [];
         if (count($jours) === 7) {
-            return 'Tous les jours';
+            return __('Tous les jours');
         }
 
-        return implode(', ', array_map(fn ($j) => self::JOURS[$j] ?? $j, $jours));
+        return implode(', ', array_map(fn ($j) => __(self::JOURS[$j] ?? $j), $jours));
     }
 }

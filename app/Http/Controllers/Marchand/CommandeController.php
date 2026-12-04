@@ -67,12 +67,12 @@ class CommandeController extends Controller
     {
         $this->autoriser($request, $commande);
         if ($commande->statut !== StatutCommande::Nouvelle) {
-            return back()->with('erreur', 'Cette commande n\'est plus nouvelle.');
+            return back()->with('erreur', __('Cette commande n\'est plus nouvelle.'));
         }
         $commande->update(['statut' => StatutCommande::EnPreparation, 'acceptee_le' => now()]);
 
         return redirect()->route('marchand.commandes.show', ['commande' => $commande->code, 'scan' => $request->boolean('scan') ?: null])
-            ->with('succes', 'Commande acceptée : préparez-la puis marquez-la prête.');
+            ->with('succes', __('Commande acceptée : préparez-la puis marquez-la prête.'));
     }
 
     /** Prix des lignes libres et lignes indisponibles (CMD-09, RG-11). */
@@ -90,7 +90,7 @@ class CommandeController extends Controller
             return $this->remettre($request, $commande);
         }
 
-        return back()->with('succes', 'Prix et disponibilités enregistrés.');
+        return back()->with('succes', __('Prix et disponibilités enregistrés.'));
     }
 
     public function prete(Request $request, Commande $commande): RedirectResponse
@@ -98,10 +98,10 @@ class CommandeController extends Controller
         $this->autoriser($request, $commande);
         $commande->load('lignes');
         if (! in_array($commande->statut, [StatutCommande::Nouvelle, StatutCommande::EnPreparation], true)) {
-            return back()->with('erreur', 'Cette commande ne peut plus être marquée prête.');
+            return back()->with('erreur', __('Cette commande ne peut plus être marquée prête.'));
         }
         if ($commande->aDesPrixManquants()) {
-            return back()->with('erreur', 'Fixez le prix de chaque ligne libre, ou cochez « Indisponible », avant de marquer la commande prête.');
+            return back()->with('erreur', __('Fixez le prix de chaque ligne libre, ou cochez « Indisponible », avant de marquer la commande prête.'));
         }
 
         $commande->update([
@@ -113,7 +113,7 @@ class CommandeController extends Controller
         Sms::envoyer($commande->client_telephone, MessagesSms::commandePrete($commande->load(['marchand', 'panier'])), 'commande_prete');
 
         return redirect()->route('marchand.commandes.show', ['commande' => $commande->code, 'scan' => $request->boolean('scan') ?: null])
-            ->with('succes', 'Commande prête. Le client la voit sur sa page de suivi.');
+            ->with('succes', __('Commande prête. Le client la voit sur sa page de suivi.'));
     }
 
     /** Remise au client : la vente est enregistrée et le stock diminue (RG-14). */
@@ -122,10 +122,10 @@ class CommandeController extends Controller
         $this->autoriser($request, $commande);
         $commande->load('lignes.marchandise');
         if (! $commande->estOuverte()) {
-            return back()->with('erreur', 'Cette commande est déjà terminée.');
+            return back()->with('erreur', __('Cette commande est déjà terminée.'));
         }
         if ($commande->aDesPrixManquants()) {
-            return back()->with('erreur', 'Fixez le prix de chaque ligne libre avant de remettre la commande.');
+            return back()->with('erreur', __('Fixez le prix de chaque ligne libre avant de remettre la commande.'));
         }
         // Livraison à domicile : la commande se remet au livreur qui a pris la livraison.
         $livraison = $commande->livraison;
@@ -170,18 +170,18 @@ class CommandeController extends Controller
 
         return redirect()->route('marchand.commandes.show', $commande->code)
             ->with('succes', $commande->estPayee()
-                ? 'Commande remise. Payée en ligne : la direction vous reversera '.fcfa(Paiements::netPaye($commande)).'.'
-                : 'Commande remise. La vente est ajoutée à vos chiffres du jour.');
+                ? __('Commande remise. Payée en ligne : la direction vous reversera :montant.', ['montant' => fcfa(Paiements::netPaye($commande))])
+                : __('Commande remise. La vente est ajoutée à vos chiffres du jour.'));
     }
 
     public function annuler(Request $request, Commande $commande): RedirectResponse
     {
         $this->autoriser($request, $commande);
         $donnees = $request->validate(['motif' => ['required', 'string', 'max:200']], [
-            'motif.required' => 'Indiquez le motif de l\'annulation : le client le verra.',
+            'motif.required' => __('Indiquez le motif de l\'annulation : le client le verra.'),
         ]);
         if (! $commande->estOuverte()) {
-            return back()->with('erreur', 'Cette commande est déjà terminée.');
+            return back()->with('erreur', __('Cette commande est déjà terminée.'));
         }
 
         $commande->update([
@@ -194,7 +194,7 @@ class CommandeController extends Controller
         Livraisons::suivre($commande->livraison);
         Sms::envoyer($commande->client_telephone, MessagesSms::annuleeParMarchand($commande->load('marchand')), 'commande_annulee');
 
-        return redirect()->route('marchand.commandes.show', $commande->code)->with('succes', 'Commande annulée.');
+        return redirect()->route('marchand.commandes.show', $commande->code)->with('succes', __('Commande annulée.'));
     }
 
     /** Le marchand signale un client à la direction (DIR-11). */
@@ -204,10 +204,10 @@ class CommandeController extends Controller
         $donnees = $request->validate([
             'motif_signalement' => ['required', Rule::in(array_keys(Signalement::MOTIFS))],
             'details' => ['nullable', 'string', 'max:500'],
-        ], ['motif_signalement.required' => 'Choisissez le motif du signalement.']);
+        ], ['motif_signalement.required' => __('Choisissez le motif du signalement.')]);
 
         if (Signalement::where('commande_id', $commande->id)->exists()) {
-            return back()->with('erreur', 'Vous avez déjà signalé ce client pour cette commande.');
+            return back()->with('erreur', __('Vous avez déjà signalé ce client pour cette commande.'));
         }
 
         $signalement = Signalement::create([
@@ -223,7 +223,7 @@ class CommandeController extends Controller
             new SignalementRecu($signalement->load('marchand'))
         );
 
-        return back()->with('succes', 'Signalement envoyé à la direction du marché.');
+        return back()->with('succes', __('Signalement envoyé à la direction du marché.'));
     }
 
     private function autoriser(Request $request, Commande $commande): void
@@ -238,7 +238,7 @@ class CommandeController extends Controller
             'lignes.*.prix_unitaire' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'lignes.*.indisponible' => ['nullable', 'boolean'],
         ], [
-            'lignes.*.prix_unitaire.integer' => 'Saisissez un prix en francs, sans virgule.',
+            'lignes.*.prix_unitaire.integer' => __('Saisissez un prix en francs, sans virgule.'),
         ]);
 
         foreach ($commande->lignes as $ligne) {

@@ -35,7 +35,7 @@ final class Proposition
 
     public function titre(): string
     {
-        return $this->plat?->nom ?? ($this->produit ? mb_convert_case($this->produit, MB_CASE_TITLE) : 'Panier');
+        return $this->plat?->nom ?? ($this->produit ? mb_convert_case($this->produit, MB_CASE_TITLE) : __('Panier'));
     }
 
     /** @return list<LigneProposee> */

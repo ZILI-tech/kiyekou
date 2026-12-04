@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Commande;
 use App\Models\User;
+use App\Support\TexteNotification;
 use Illuminate\Notifications\Notification;
 
 /** Le marchand sait quel livreur viendra chercher la commande. */
@@ -20,7 +21,7 @@ class LivraisonAttribuee extends Notification
     {
         return [
             'type' => 'livraison',
-            'message' => 'Commande '.$this->commande->code.' à livrer : '.$this->livreur->nom_complet.' ('.tel($this->livreur->telephone).') viendra la chercher.',
+            ...TexteNotification::de('Commande :code à livrer : :livreur (:telephone) viendra la chercher.', ['code' => $this->commande->code, 'livreur' => $this->livreur->nom_complet, 'telephone' => tel($this->livreur->telephone)]),
             'lien' => route('marchand.commandes.show', $this->commande->code, false),
         ];
     }

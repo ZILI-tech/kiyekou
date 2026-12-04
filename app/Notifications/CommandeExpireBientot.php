@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Commande;
+use App\Support\TexteNotification;
 use Illuminate\Notifications\Notification;
 
 /** Commande ouverte dont la limite de retrait approche. */
@@ -22,7 +23,9 @@ class CommandeExpireBientot extends Notification
         return [
             'type' => 'expiration_proche',
             'code' => $c->code,
-            'message' => "La commande {$c->code} de {$c->client_nom} expire le ".$c->limite_retrait->translatedFormat('j F à H\hi').' : appelez le client au '.tel($c->client_telephone).'.',
+            ...TexteNotification::de('La commande :code de :client expire le :date : appelez le client au :telephone.', [
+                'code' => $c->code, 'client' => $c->client_nom, 'date' => $c->limite_retrait->format('d/m à H\hi'), 'telephone' => tel($c->client_telephone),
+            ]),
             'lien' => route('marchand.commandes.show', $c->code, false),
         ];
     }

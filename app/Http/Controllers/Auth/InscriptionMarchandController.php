@@ -30,7 +30,7 @@ class InscriptionMarchandController extends Controller
         MarchandFormulaire::normaliser($request);
         $donnees = $request->validate(
             MarchandFormulaire::regles(null, avecCode: true) + ['cgu' => ['accepted']],
-            MarchandFormulaire::messages() + ['cgu.accepted' => "Acceptez les conditions d'utilisation pour terminer l'inscription."],
+            MarchandFormulaire::messages() + ['cgu.accepted' => __("Acceptez les conditions d'utilisation pour terminer l'inscription.")],
         );
         MarchandFormulaire::verifierRepere($donnees);
 
@@ -49,7 +49,7 @@ class InscriptionMarchandController extends Controller
 
         return redirect()->route('marchand.tableau')->with(
             'succes',
-            'Inscription envoyée. La direction du marché va la vérifier ; vous pouvez déjà ajouter vos marchandises.'
+            __('Inscription envoyée. La direction du marché va la vérifier ; vous pouvez déjà ajouter vos marchandises.')
         );
     }
 }

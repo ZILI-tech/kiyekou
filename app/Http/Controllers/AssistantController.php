@@ -38,10 +38,10 @@ class AssistantController extends Controller
             $plat = $request->filled('plat') ? $plats->firstWhere('slug', (string) $request->input('plat')) : null;
 
             if ($budget === null) {
-                $erreurs['budget'] = 'Indiquez votre budget en francs, entre '.fcfa(self::BUDGET_MIN).' et '.fcfa(self::BUDGET_MAX).'.';
+                $erreurs['budget'] = __('Indiquez votre budget en francs, entre :min et :max.', ['min' => fcfa(self::BUDGET_MIN), 'max' => fcfa(self::BUDGET_MAX)]);
             }
             if (! $plat && $q === '') {
-                $erreurs['plat'] = 'Choisissez un plat, ou tapez ce que vous voulez acheter.';
+                $erreurs['plat'] = __('Choisissez un plat, ou tapez ce que vous voulez acheter.');
             }
 
             if ($erreurs === []) {
@@ -88,18 +88,18 @@ class AssistantController extends Controller
             'articles.*' => ['numeric', 'min:0', 'max:9999'],
             'budget' => ['nullable', 'integer', 'min:'.self::BUDGET_MIN, 'max:'.self::BUDGET_MAX],
             'plat_id' => ['nullable', 'integer', Rule::exists('plats', 'id')],
-        ], ['articles.required' => 'Votre panier est vide : remettez au moins un article.']);
+        ], ['articles.required' => __('Votre panier est vide : remettez au moins un article.')]);
 
         $articles = collect($donnees['articles'])->filter(fn ($q) => (float) $q > 0);
         $enVente = Marchandise::enVente()->whereIn('id', $articles->keys())->pluck('id');
         if ($enVente->isEmpty()) {
-            return back()->with('erreur', 'Ces marchandises ne sont plus disponibles : composez un nouveau panier.');
+            return back()->with('erreur', __('Ces marchandises ne sont plus disponibles : composez un nouveau panier.'));
         }
 
         PanierSession::ajouterArticles($articles->only($enVente->all())->all());
         PanierSession::origine(Panier::ASSISTANT, $donnees['budget'] ?? null, $donnees['plat_id'] ?? null);
 
-        return redirect()->route('panier')->with('succes', 'Votre panier est prêt. Indiquez votre nom et votre téléphone, puis validez : chaque marchand reçoit sa commande.');
+        return redirect()->route('panier')->with('succes', __('Votre panier est prêt. Indiquez votre nom et votre téléphone, puis validez : chaque marchand reçoit sa commande.'));
     }
 
     private function budget(mixed $saisie): ?int

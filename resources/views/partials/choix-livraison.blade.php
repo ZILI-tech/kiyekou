@@ -31,7 +31,7 @@
                 @error('adresse_livraison')<p class="erreur">{{ $message }}</p>@enderror
             </div>
             <p class="rounded-xl bg-mais-pale px-4 py-3 text-sm" x-show="quartier">
-                {{ __('Frais de livraison :') }} <strong x-text="frais[quartier]"></strong>{{ __(', à payer au livreur avec ce qui n\'est pas payé en ligne. Vous recevrez un code à lui donner à la réception.') }}
+                {{ traduire_html('Frais de livraison : :frais, à payer au livreur avec ce qui n\'est pas payé en ligne. Vous recevrez un code à lui donner à la réception.', ['frais' => html('<strong x-text="frais[quartier]"></strong>')]) }}
             </p>
         </div>
     </fieldset>

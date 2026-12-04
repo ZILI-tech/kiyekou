@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ChoisirLangue;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EspacesInsecables;
 use Illuminate\Foundation\Application;
@@ -17,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
         ]);
-        $middleware->web(append: [EspacesInsecables::class]);
+        $middleware->web(append: [ChoisirLangue::class, EspacesInsecables::class]);
         // L'agrégateur de paiement envoie ses avis sans jeton CSRF ; le pilote les authentifie.
         $middleware->validateCsrfTokens(except: ['paiement/notification/*']);
         $middleware->redirectGuestsTo(fn () => route('connexion'));

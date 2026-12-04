@@ -83,12 +83,12 @@ class Paiement extends Model
 
     public function libelleStatut(): string
     {
-        return __(match ($this->statut) {
-            self::REUSSI => 'Payé',
-            self::ECHOUE => 'Refusé',
-            self::EXPIRE => 'Abandonné',
-            default => 'En attente',
-        });
+        return match ($this->statut) {
+            self::REUSSI => __('Payé'),
+            self::ECHOUE => __('Refusé'),
+            self::EXPIRE => __('Abandonné'),
+            default => __('En attente'),
+        };
     }
 
     public function tonStatut(): string

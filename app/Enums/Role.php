@@ -13,11 +13,11 @@ enum Role: string
     public function libelle(): string
     {
         return match ($this) {
-            self::Direction => 'Direction du marché',
-            self::Agent => 'Agent recenseur',
-            self::Marchand => 'Marchand',
-            self::Client => 'Client',
-            self::Livreur => 'Livreur',
+            self::Direction => __('Direction du marché'),
+            self::Agent => __('Agent recenseur'),
+            self::Marchand => __('Marchand'),
+            self::Client => __('Client'),
+            self::Livreur => __('Livreur'),
         };
     }
 }
